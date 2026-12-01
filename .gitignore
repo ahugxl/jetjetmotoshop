@@ -20,8 +20,6 @@ target/
 *.ipr
 .env
 *.log
-frontend-react/node_modules/
-frontend-react/dist/
 ### NetBeans ###
 /nbproject/private/
 /nbbuild/
@@ -34,3 +32,14 @@ build/
 
 ### VS Code ###
 .vscode/
+
+# MotoShop
+.env.*
+!.env.example
+!.env.test.example
+**/node_modules/
+**/dist/
+*.tsbuildinfo
+
+.cache/
+**/.npm-cache/
