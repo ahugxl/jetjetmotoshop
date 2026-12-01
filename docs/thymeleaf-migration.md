@@ -50,7 +50,7 @@ Giỏ guest/phiên web mất khi restart server nếu không có external sessio
 - `.cache/thymeleaf-browser.json`, `.cache/thymeleaf-browser-final.log`
 - `.cache/thymeleaf-roles-js.json`, `.cache/thymeleaf-roles-js-final.log`
 - `.cache/thymeleaf-server-final.log`
-- `docs/screenshots/thymeleaf-desktop.png`, `docs/screenshots/thymeleaf-mobile.png`
+- Ảnh kiểm tra desktop/mobile của phiên chuyển đổi đã được gỡ khỏi repository.
 
 Chạy lại UI tùy chọn theo README, dùng tools/web, Chrome và tài khoản demo; không phụ thuộc React backup.
 

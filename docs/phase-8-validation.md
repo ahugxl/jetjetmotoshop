@@ -40,7 +40,7 @@ Ngày kiểm chứng: 23/11/2026 (Asia/Saigon). Dùng Supabase PostgreSQL và Mo
 
 Log/snapshot local ignored: .cache/phase8-cloud-api.json, phase8-database-proof.txt, phase8-browser-database-proof.txt, phase8-live-chat.json, phase8-review-history.json, phase8-backend-tests.log, phase8-playwright.json và trace Playwright. Tài khoản/đơn/review/tư vấn thử có nhãn PHASE8/phase8_; không dùng dữ liệu thật của khách. Credential thử chỉ trong .cache, không đưa vào source hoặc tài liệu.
 
-Ảnh: [desktop đơn hàng](screenshots/phase8-orders-desktop.png), [mobile UI replay](screenshots/phase8-chat-mobile.png), [mobile live thành công trước khi hết quota](screenshots/phase8-chat-mobile-live.png). Mobile được giả lập viewport390×844, desktop1440×1000; không phải kiểm chứng điện thoại vật lý.
+Ảnh kiểm tra giao diện của phiên này đã được gỡ khỏi repository. Mobile được giả lập viewport390×844, desktop1440×1000; không phải kiểm chứng điện thoại vật lý.
 
 Môi trường hiện Node22.12.0 thấp hơn engines>=22.13.0 nên npm báo EBADENGINE; build/lint/test vẫn thực thi đạt. Nên dùng Node>=22.13.0 khi chạy lại. Cảnh báo annotation Zod ở build không làm build thất bại. AI phụ thuộc quota/độ trễ nhà cung cấp; chưa hoàn tất bộ20ca đánh giá chất lượng chatbot Giai đoạn6. Payment hoàn toàn mô phỏng; chưa có đảm bảo outbox/distributed tracking hoặc merge giỏ idempotent phía server.
 

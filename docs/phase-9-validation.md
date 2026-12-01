@@ -47,7 +47,7 @@ Frontend formatter và `git diff --check` đạt sau sửa cuối. Node hiện22
 
 ## Bằng chứng và chạy lại
 
-- [Dashboard desktop](screenshots/phase9-dashboard-desktop.png), [Products mobile](screenshots/phase9-products-mobile.png).
+- Ảnh kiểm tra giao diện của phiên này đã được gỡ khỏi repository.
 - Source E2E: `frontend/e2e/admin.e2e.ts`. Các lượt test độc lập: `playwright test admin.e2e.ts` cho3bài chính tại thời điểm chạy; `--grep 'phase9 admin user controls'` và opt-in `E2E_REINDEX=1 --grep 'phase9 reindex'` cho2bài bổ sung. Suite hiện có4bài thường và1bài reindex opt-in. Reindex/CRUD test có ghi dữ liệu demo và gọi embedding thật khi bật cờ; không chạy trên production.
 - Lệnh `npm run test:admin` dùng E2E_BASE_URL trỏ đúng Vite và E2E_DEMO_PASSWORD của bộ demo hiện hữu (hoặc file local ignored nói trên). Bài reindex cần kết quả tạo sản phẩm từ bài seller trước đó, lưu `.cache/phase9-created-products.json`.
 - Backend cloud test chạy dev,gemini,EMBEDDING_DIMENSIONS=768,SERVER_PORT=8089,VECTOR_INDEX_ON_STARTUP=false. Vite API_PROXY_TARGET=http://127.0.0.1:8089,port5179. CORS của tiến trình test cho localhost5173 và127.0.0.1:5179. Không lưu password/key vào biến VITE_.

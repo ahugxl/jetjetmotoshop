@@ -43,6 +43,6 @@ Node hiện22.12 thấp hơn engines>=22.13, vẫn chạy được các lệnh; 
 - Backend: `.cache/test-runs/20261123-031219-backend.log` và `.summary.json`.
 - Frontend: `.cache/colors-{build,lint,test}-final.log`, `.cache/colors-frontend-final-results.json`.
 - E2E: `.cache/colors-playwright-final.log`, `.cache/colors-playwright-results.json`.
-- [Desktop](screenshots/colors-desktop.png), [Mobile](screenshots/colors-mobile.png). Ảnh chụp dùng fixture giao diện, có nhãn minh họa.
+- Ảnh desktop/mobile dùng fixture giao diện, có nhãn minh họa; các file ảnh đã được gỡ khỏi repository.
 
 Thanh toán tiếp tục mô phỏng; chưa có upload ảnh hoặc tồn kho/giá riêng từng màu (mức C). Không thay đổi các phần đó.
