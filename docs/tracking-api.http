@@ -1,0 +1,46 @@
+@base = http://localhost:8082
+@anonymousId = 32d09c8c-759a-4c9b-b814-2f774b0ff111
+@sessionId = 63a74d6d-2c58-45cb-b598-83458a0ff222
+@eventId = e5a24ac6-a095-4ef9-93fb-8902d7a00333
+@password =
+@accessToken =
+
+### Chọn anonymousId mới cho mỗi trình duyệt mới. Giữ cookie jar của HTTP client.
+POST {{base}}/api/track/consent
+X-Requested-With: MotoShop
+Content-Type: application/json
+
+{"anonymousId":"{{anonymousId}}","sessionId":"{{sessionId}}","consent":true}
+
+### Guest: userId giả bị bỏ qua; giá từ SQL. Retry cùng eventId không nhân bản.
+POST {{base}}/api/track/events
+Content-Type: application/json
+
+{"events":[{"eventId":"{{eventId}}","eventType":"PRODUCT_VIEW","anonymousId":"{{anonymousId}}","sessionId":"{{sessionId}}","productId":1,"userId":99999,"price":1,"source":"home","page":"/san-pham/1","device":"desktop"}]}
+
+### Cần cookie MOTOSHOP_TRACKING của bước consent để merge lịch sử
+POST {{base}}/api/auth/login
+Content-Type: application/json
+
+{"username":"customer1","password":"{{password}}","anonymousId":"{{anonymousId}}"}
+
+### User: giữ cookie, gửi JWT; eventId phải mới cho hành vi mới
+POST {{base}}/api/track/events
+Authorization: Bearer {{accessToken}}
+Content-Type: application/json
+
+{"events":[{"eventType":"SEARCH","anonymousId":"{{anonymousId}}","sessionId":"{{sessionId}}","keyword":"xe tay ga Honda","source":"search","page":"/tim-kiem","device":"desktop"}]}
+
+### Analytics dùng trang Thymeleaf /admin/analytics, chỉ ADMIN.
+
+### Rút consent (giữ cookie đã cấp); muốn đổi preference tài khoản gửi Bearer
+POST {{base}}/api/track/consent
+Authorization: Bearer {{accessToken}}
+X-Requested-With: MotoShop
+Content-Type: application/json
+
+{"anonymousId":"{{anonymousId}}","sessionId":"{{sessionId}}","consent":false}
+
+### Xóa đúng dữ liệu của principal, không nhận userId trong body
+DELETE {{base}}/api/me/tracking
+Authorization: Bearer {{accessToken}}

@@ -1,0 +1,236 @@
+[
+  {
+    "_comment": "Xe số - Honda Wave Alpha 110 2024 — Số lượng từng màu là dữ liệu minh họa, không phải tồn kho thực tế.",
+    "sku": "HONDA-WAVE-ALPHA-110-2024",
+    "name": "Honda Wave Alpha 110 2024",
+    "brandSlug": "honda",
+    "categorySlug": "xe-so",
+    "productType": "MOTORBIKE",
+    "price": 18990000,
+    "stockQuantity": 15,
+    "thumbnailUrl": "/images/products/honda-wave-alpha-110-2024.jpg",
+    "specs": {
+      "engineCc": "110",
+      "engineType": "4 thì, SOHC, làm mát bằng không khí",
+      "maxPowerKw": "5.5 kW (7.5 PS) / 7500 rpm",
+      "maxTorqueNm": "8.5 Nm / 5500 rpm",
+      "transmission": "Số tay 4 cấp",
+      "fuelType": "Xăng",
+      "fuelTankL": "3.7",
+      "weightKg": "96",
+      "seatHeightMm": "761",
+      "fuelConsumptionL100km": "1.86",
+      "wheelbase": "1239 mm",
+      "brakeFront": "Tang trống",
+      "brakeRear": "Tang trống",
+      "tireFront": "70/90-17M/C",
+      "tireRear": "80/90-17M/C"
+    },
+    "description": "Honda Wave Alpha 110 2024 – dòng xe số tiết kiệm nhiên liệu hàng đầu Việt Nam, phù hợp cho học sinh, sinh viên và người đi làm. Tiêu thụ chỉ 1.86 lít/100 km theo chu trình thử nghiệm của Honda. Bình xăng 3.7 lít cho quãng đường xa đến 199 km. Thiết kế hiện đại, trọng lượng nhẹ chỉ 96 kg, dễ điều khiển trong đô thị.",
+    "features": [
+      "Tiêu thụ nhiên liệu 1.86 lít/100 km – thấp nhất phân khúc xe số",
+      "Động cơ eSP giảm ma sát, tăng hiệu quả đốt cháy",
+      "Khung xe tối ưu độ cứng vững",
+      "Yên xe êm ái, chiều cao phù hợp người Việt",
+      "Hệ thống chiếu sáng LED tiết kiệm điện"
+    ],
+    "colors": [
+      {
+        "name": "Đen Mờ",
+        "code": "black",
+        "hex": "#242831",
+        "image": "/art/colors/scooter-black.svg",
+        "gallery": [
+          "/art/colors/scooter-black-detail.svg"
+        ],
+        "stockQuantity": 5
+      },
+      {
+        "name": "Đỏ Ánh Kim",
+        "code": "red",
+        "hex": "#bc303b",
+        "image": "/art/colors/scooter-red.svg",
+        "gallery": [
+          "/art/colors/scooter-red-detail.svg"
+        ],
+        "stockQuantity": 4
+      },
+      {
+        "name": "Trắng Ánh Bạc",
+        "code": "white",
+        "hex": "#eeeeee",
+        "image": "/art/colors/scooter-white.svg",
+        "gallery": [
+          "/art/colors/scooter-white-detail.svg"
+        ],
+        "stockQuantity": 3
+      },
+      {
+        "name": "Xanh Lam",
+        "code": "blue",
+        "hex": "#2469ac",
+        "image": "/art/colors/scooter-blue.svg",
+        "gallery": [
+          "/art/colors/scooter-blue-detail.svg"
+        ],
+        "stockQuantity": 3
+      }
+    ],
+    "compatibleModels": [],
+    "images": [
+      "/images/products/honda-wave-alpha-110-2024.jpg"
+    ],
+    "sourceUrl": "https://www.honda.com.vn/xe-may/wave-alpha",
+    "license": "Thông số kỹ thuật từ trang chính thức Honda Việt Nam – chỉ dùng mục đích học tập phi thương mại"
+  },
+  {
+    "_comment": "Xe tay ga - Yamaha Freego 125 2024 — Số lượng từng màu là dữ liệu minh họa, không phải tồn kho thực tế.",
+    "sku": "YAMAHA-FREEGO-125-2024",
+    "name": "Yamaha Freego 125 2024",
+    "brandSlug": "yamaha",
+    "categorySlug": "xe-tay-ga",
+    "productType": "MOTORBIKE",
+    "price": 33490000,
+    "stockQuantity": 10,
+    "thumbnailUrl": "/images/products/yamaha-freego-125-2024.jpg",
+    "specs": {
+      "engineCc": "125",
+      "engineType": "4 thì, SOHC, làm mát bằng không khí",
+      "maxPowerKw": "7.2 kW (9.8 PS) / 8000 rpm",
+      "maxTorqueNm": "10.1 Nm / 6000 rpm",
+      "transmission": "Tự động (CVT)",
+      "fuelType": "Xăng",
+      "fuelTankL": "5.1",
+      "weightKg": "105",
+      "seatHeightMm": "765",
+      "fuelConsumptionL100km": "2.09",
+      "storageCompartmentL": "25",
+      "brakeFront": "Đĩa 230 mm",
+      "brakeRear": "Tang trống",
+      "tireFront": "90/80-14",
+      "tireRear": "90/80-14"
+    },
+    "description": "Yamaha Freego 125 2024 – xe tay ga thực dụng với cốp đựng đồ 25 lít, đủ chứa mũ bảo hiểm fullface. Phù hợp cho dân văn phòng và sinh viên cần không gian lưu trữ. Động cơ Blue Core tiết kiệm nhiên liệu, phanh đĩa trước cho cảm giác an toàn tin cậy.",
+    "features": [
+      "Cốp 25 lít – chứa được mũ bảo hiểm fullface",
+      "Phanh đĩa trước 230 mm",
+      "Công nghệ động cơ Blue Core tiết kiệm 20% nhiên liệu",
+      "Màn hình LCD thông tin đa chiều",
+      "Bình xăng 5.1 lít, phạm vi hoạt động rộng"
+    ],
+    "colors": [
+      {
+        "name": "Trắng Ngọc Trai",
+        "code": "white",
+        "hex": "#eeeeee",
+        "image": "/art/colors/scooter-white.svg",
+        "gallery": [
+          "/art/colors/scooter-white-detail.svg"
+        ],
+        "stockQuantity": 4
+      },
+      {
+        "name": "Đen Nhám",
+        "code": "black",
+        "hex": "#242831",
+        "image": "/art/colors/scooter-black.svg",
+        "gallery": [
+          "/art/colors/scooter-black-detail.svg"
+        ],
+        "stockQuantity": 3
+      },
+      {
+        "name": "Xanh Rêu Nhạt",
+        "code": "green",
+        "hex": "#73846b",
+        "image": "/art/colors/scooter-green.svg",
+        "gallery": [
+          "/art/colors/scooter-green-detail.svg"
+        ],
+        "stockQuantity": 3
+      }
+    ],
+    "compatibleModels": [],
+    "images": [
+      "/images/products/yamaha-freego-125-2024.jpg"
+    ],
+    "sourceUrl": "https://www.yamaha-motor.com.vn/xe-may/freego",
+    "license": "Thông số kỹ thuật từ trang chính thức Yamaha Việt Nam – chỉ dùng mục đích học tập phi thương mại"
+  },
+  {
+    "_comment": "Phụ kiện - Mũ bảo hiểm Protec MTV 2T — Số lượng từng màu là dữ liệu minh họa, không phải tồn kho thực tế.",
+    "sku": "PROTEC-MTV-2T-BH",
+    "name": "Mũ Bảo Hiểm Protec MTV 2T",
+    "brandSlug": "protec",
+    "categorySlug": "mu-bao-hiem",
+    "productType": "ACCESSORY",
+    "price": 450000,
+    "stockQuantity": 50,
+    "thumbnailUrl": "/images/products/protec-mtv-2t.jpg",
+    "specs": {
+      "type": "Nửa đầu (1/2)",
+      "material": "ABS",
+      "certification": "QCVN 2:2008/BKHCN",
+      "weightG": "460",
+      "innerFoam": "EPS (xốp hấp thụ xung động)",
+      "ventilation": "Lỗ thông khí 2 bên",
+      "size": "M (57-58 cm)"
+    },
+    "description": "Mũ bảo hiểm Protec MTV 2T – sản phẩm đạt chuẩn QCVN 2:2008/BKHCN của Bộ Khoa học & Công nghệ. Vỏ ABS cứng cáp, lớp xốp EPS hấp thụ lực va đập, lỗ thông gió hai bên giảm bí bách khi đội lâu. Dây quai khóa kim loại bền chắc, không bị gỉ sét.",
+    "features": [
+      "Đạt chuẩn QCVN 2:2008/BKHCN",
+      "Vỏ ABS chịu va đập",
+      "Lớp lót EPS hấp thụ xung động",
+      "Lỗ thông khí giảm nóng bức",
+      "Khóa kim loại chống gỉ"
+    ],
+    "colors": [
+      {
+        "name": "Đen",
+        "code": "black",
+        "hex": "#242831",
+        "image": "/art/colors/helmet-black.svg",
+        "gallery": [
+          "/art/colors/helmet-black-detail.svg"
+        ],
+        "stockQuantity": 15
+      },
+      {
+        "name": "Trắng",
+        "code": "white",
+        "hex": "#eeeeee",
+        "image": "/art/colors/helmet-white.svg",
+        "gallery": [
+          "/art/colors/helmet-white-detail.svg"
+        ],
+        "stockQuantity": 15
+      },
+      {
+        "name": "Đỏ",
+        "code": "red",
+        "hex": "#bc303b",
+        "image": "/art/colors/helmet-red.svg",
+        "gallery": [
+          "/art/colors/helmet-red-detail.svg"
+        ],
+        "stockQuantity": 10
+      },
+      {
+        "name": "Xanh Dương",
+        "code": "blue",
+        "hex": "#2469ac",
+        "image": "/art/colors/helmet-blue.svg",
+        "gallery": [
+          "/art/colors/helmet-blue-detail.svg"
+        ],
+        "stockQuantity": 10
+      }
+    ],
+    "compatibleModels": [],
+    "images": [
+      "/images/products/protec-mtv-2t.jpg"
+    ],
+    "sourceUrl": "https://protec.com.vn/san-pham/mu-bao-hiem-nua-dau/mtv-2t",
+    "license": "Thông số kỹ thuật từ trang chính thức Protec – chỉ dùng mục đích học tập phi thương mại"
+  }
+]

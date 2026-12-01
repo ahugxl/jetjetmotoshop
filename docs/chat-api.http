@@ -1,0 +1,36 @@
+@baseUrl = http://localhost:8080
+@anonymousId = 8ca8fca1-46a4-4de6-aa54-00d32fd2d3a9
+@conversationId = thay-UUID-tu-event-meta
+@accessToken = dien-token-trong-bo-nho-client
+
+### Guest chat: REST client phải giữ cookie MOTOSHOP_CHAT từ Set-Cookie
+POST {{baseUrl}}/api/chat
+Content-Type: application/json
+Accept: text/event-stream
+
+{"message":"Tôi cần xe tay ga dưới 40 triệu để đi làm.","anonymousId":"{{anonymousId}}"}
+
+### Tiếp tục hội thoại guest, gửi cùng cookie
+POST {{baseUrl}}/api/chat
+Content-Type: application/json
+Accept: text/event-stream
+
+{"message":"So sánh hai xe đó giúp tôi.","anonymousId":"{{anonymousId}}","conversationId":"{{conversationId}}"}
+
+### Guest history (cùng cookie proof)
+GET {{baseUrl}}/api/chat/history?anonymousId={{anonymousId}}&conversationId={{conversationId}}
+
+### Xóa guest memory (cùng cookie proof)
+DELETE {{baseUrl}}/api/chat/{{conversationId}}?anonymousId={{anonymousId}}
+
+### Customer có getMyOrders, identity lấy từ token server
+POST {{baseUrl}}/api/chat
+Authorization: Bearer {{accessToken}}
+Content-Type: application/json
+Accept: text/event-stream
+
+{"message":"Cho tôi xem đơn hàng của tôi."}
+
+### Lịch sử chính mình
+GET {{baseUrl}}/api/chat/history
+Authorization: Bearer {{accessToken}}
