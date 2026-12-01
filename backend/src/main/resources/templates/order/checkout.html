@@ -1,0 +1,70 @@
+<!doctype html>
+<html
+  lang="vi"
+  xmlns:th="http://www.thymeleaf.org"
+  xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
+>
+  <head th:replace="~{fragments/layout :: head('Thanh toán')}"></head>
+  <body>
+    <header th:replace="~{fragments/layout :: navbar}"></header>
+    <main class="container" id="main">
+      <div th:replace="~{fragments/layout :: alerts}"></div>
+      <h1>Thanh toán</h1>
+      <ul>
+        <li
+          th:each="i:${cart.items}"
+          th:text="|${i.name} - ${i.colorName ?: ''} × ${i.quantity}|"
+        ></li>
+      </ul>
+      <p th:text="|Tổng: ${cart.totalAmount} ₫|"></p>
+      <form
+        class="form-card"
+        th:action="@{/checkout}"
+        th:object="${form}"
+        method="post"
+      >
+        <div class="error" th:if="${#fields.hasAnyErrors()}">
+          <p th:each="e:${#fields.allErrors()}" th:text="${e}"></p>
+        </div>
+        <input type="hidden" th:field="*{requestId}" /><label
+          >Loại đơn<select th:field="*{orderType}">
+            <option value="RETAIL">Mua hàng</option>
+          </select></label
+        ><label
+          >Phương thức<select th:field="*{paymentMethod}">
+            <option value="CASH">Tiền mặt khi nhận hàng</option>
+          </select></label
+        ><label
+          >Địa chỉ đã lưu<select th:field="*{addressId}">
+            <option value="">Nhập địa chỉ bên dưới</option>
+            <option
+              th:each="address:${addresses}"
+              th:value="${address.id}"
+              th:text="|${address.receiverName} · ${address.fullAddress}|"
+            ></option></select></label
+        ><label
+          >Hình thức nhận<select th:field="*{fulfillmentMethod}">
+            <option value="DELIVERY">Giao hàng</option>
+            <option value="PICKUP">Nhận tại cửa hàng</option>
+          </select></label
+        ><label
+          >Lịch nhận tại cửa hàng (giờ Việt Nam)<input
+            type="datetime-local"
+            name="pickupLocal"
+        /></label>
+        <p>
+          Đơn có xe hoặc từ 20 triệu đồng cần nhận và kiểm tra tại cửa hàng.
+        </p>
+        <label>Người nhận<input th:field="*{customerName}" required /></label
+        ><label>Điện thoại<input th:field="*{phone}" required /></label
+        ><label>Địa chỉ<input th:field="*{address}" /></label
+        ><label>Ghi chú<textarea th:field="*{note}"></textarea></label
+        ><button th:disabled="${#lists.isEmpty(cart.items)}">
+          Xác nhận đặt hàng
+        </button>
+        <p>Thanh toán và đặt cọc là mô phỏng, không chuyển tiền thật.</p>
+      </form>
+    </main>
+    <footer th:replace="~{fragments/layout :: footer}"></footer>
+  </body>
+</html>

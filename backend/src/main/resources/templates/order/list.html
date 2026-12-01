@@ -1,0 +1,40 @@
+<!doctype html>
+<html
+  lang="vi"
+  xmlns:th="http://www.thymeleaf.org"
+  xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
+>
+  <head th:replace="~{fragments/layout :: head('Đơn hàng')}"></head>
+  <body>
+    <header th:replace="~{fragments/layout :: navbar}"></header>
+    <main class="container" id="main">
+      <div th:replace="~{fragments/layout :: alerts}"></div>
+      <h1>Đơn hàng của tôi</h1>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Mã đơn</th>
+              <th>Trạng thái</th>
+              <th>Tổng tiền</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr th:each="o:${result.content}">
+              <td>
+                <a th:href="@{/orders/{id}(id=${o.id})}" th:text="${o.id}"></a>
+              </td>
+              <td th:text="${o.status}"></td>
+              <td th:text="${o.totalAmount}"></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <p th:if="${#lists.isEmpty(result.content)}">Chưa có đơn hàng.</p>
+      <nav
+        th:replace="~{fragments/layout :: pagination(${result},'/orders')}"
+      ></nav>
+    </main>
+    <footer th:replace="~{fragments/layout :: footer}"></footer>
+  </body>
+</html>

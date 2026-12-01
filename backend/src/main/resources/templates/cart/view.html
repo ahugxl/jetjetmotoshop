@@ -1,0 +1,102 @@
+<!doctype html>
+<html
+  lang="vi"
+  xmlns:th="http://www.thymeleaf.org"
+  xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
+>
+  <head th:replace="~{fragments/layout :: head('Giỏ hàng')}"></head>
+  <body>
+    <header th:replace="~{fragments/layout :: navbar}"></header>
+    <main class="container" id="main">
+      <div th:replace="~{fragments/layout :: alerts}"></div>
+      <h1>Giỏ hàng</h1>
+      <p th:if="${#lists.isEmpty(cart.items)}">
+        Giỏ hàng trống. <a th:href="@{/products}">Xem sản phẩm</a>
+      </p>
+      <div class="table-wrap">
+        <table th:unless="${#lists.isEmpty(cart.items)}">
+          <thead>
+            <tr>
+              <th>Sản phẩm / màu</th>
+              <th>Đơn giá</th>
+              <th>Số lượng</th>
+              <th>Thành tiền</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr th:each="i:${cart.items}">
+              <td>
+                <a
+                  th:href="@{/products/{id}(id=${i.productId},mau=${i.colorCode})}"
+                  th:text="${i.name}"
+                ></a>
+                <p
+                  th:if="${i.colorName}"
+                  th:text="|${i.colorName ?: ''} · ${i.size ?: ''}|"
+                ></p>
+                <p th:unless="${i.available}" class="error">
+                  Không đủ hàng hoặc màu không còn bán
+                </p>
+              </td>
+              <td th:text="${i.price}"></td>
+              <td>
+                <form th:action="@{/cart/update}" method="post">
+                  <input
+                    name="productId"
+                    type="hidden"
+                    th:value="${i.productId}"
+                  /><input
+                    type="hidden"
+                    name="variantId"
+                    th:if="${i.variantId!=null}"
+                    th:value="${i.variantId}"
+                  /><input
+                    name="colorCode"
+                    type="hidden"
+                    th:if="${i.colorCode}"
+                    th:value="${i.colorCode}"
+                  /><label
+                    >Số lượng<input
+                      name="quantity"
+                      type="number"
+                      min="1"
+                      max="99"
+                      th:value="${i.quantity}" /></label
+                  ><button>Cập nhật</button>
+                </form>
+              </td>
+              <td th:text="${i.subtotal}"></td>
+              <td>
+                <form
+                  th:action="@{/cart/remove/{id}(id=${i.productId})}"
+                  method="post"
+                >
+                  <input
+                    type="hidden"
+                    name="variantId"
+                    th:if="${i.variantId!=null}"
+                    th:value="${i.variantId}"
+                  /><input
+                    name="colorCode"
+                    type="hidden"
+                    th:if="${i.colorCode}"
+                    th:value="${i.colorCode}"
+                  /><button>Xóa</button>
+                </form>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <h2 th:text="|Tổng cộng: ${cart.totalAmount} ₫|"></h2>
+      <a
+        class="btn"
+        th:unless="${#lists.isEmpty(cart.items)}"
+        th:href="@{/checkout}"
+        >Thanh toán</a
+      >
+    </main>
+    <footer th:replace="~{fragments/layout :: footer}"></footer>
+  </body>
+</html>

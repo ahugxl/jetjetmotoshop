@@ -1,0 +1,70 @@
+<!doctype html>
+<html
+  lang="vi"
+  xmlns:th="http://www.thymeleaf.org"
+  xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
+>
+  <head th:replace="~{fragments/layout :: head('Xác nhận báo giá')}"></head>
+  <body>
+    <header th:replace="~{fragments/layout :: navbar}"></header>
+    <main class="container" id="main">
+      <div th:replace="~{fragments/layout :: alerts}"></div>
+      <h1>Xác nhận báo giá</h1>
+      <p th:text="${draft.policy}"></p>
+      <p th:text="|Báo giá hết hạn: ${draft.expiresAt}|"></p>
+      <ul>
+        <li
+          th:each="item:${draft.quote.items}"
+          th:text="|${item.name} · ${item.variantName ?: ''} · ${item.color ?: ''} · ${item.size ?: ''} × ${item.quantity} · ${item.unitPrice} ₫|"
+        ></li>
+      </ul>
+      <p
+        th:text="|Tạm tính: ${draft.quote.subtotal} ₫; phí giao dự kiến: ${draft.quote.deliveryFee} ₫|"
+      ></p>
+      <form
+        class="form-card"
+        th:action="@{/account/chat-orders/{id}/confirm(id=${draft.id})}"
+        th:object="${form}"
+        method="post"
+      >
+        <input type="hidden" th:field="*{requestId}" /><input
+          type="hidden"
+          th:field="*{orderType}"
+        /><input type="hidden" th:field="*{paymentMethod}" /><label
+          >Người nhận<input th:field="*{customerName}" required /></label
+        ><label>Điện thoại<input th:field="*{phone}" required /></label
+        ><label>Địa chỉ<input th:field="*{address}" /></label
+        ><label
+          >Hình thức nhận<select th:field="*{fulfillmentMethod}">
+            <option value="DELIVERY" th:disabled="${draft.quote.highValue}">
+              Giao hàng
+            </option>
+            <option value="PICKUP">Nhận tại cửa hàng</option>
+          </select></label
+        ><label
+          >Lịch nhận (giờ Việt Nam)<input
+            type="datetime-local"
+            name="pickupLocal" /></label
+        ><label
+          ><input type="checkbox" name="accepted" value="true" required />Tôi
+          xác nhận đúng sản phẩm, phiên bản, màu, số lượng và giá.</label
+        ><label
+          ><input
+            type="checkbox"
+            name="highValueAcknowledged"
+            value="true"
+            required
+          />Tôi đồng ý điều kiện nhận và kiểm tra hàng tại cửa hàng đối với
+          xe/đơn giá trị cao.</label
+        ><button>Xác nhận thành đơn hàng</button>
+      </form>
+      <form
+        th:action="@{/account/chat-orders/{id}/cancel(id=${draft.id})}"
+        method="post"
+      >
+        <button>Hủy báo giá</button>
+      </form>
+    </main>
+    <footer th:replace="~{fragments/layout :: footer}"></footer>
+  </body>
+</html>

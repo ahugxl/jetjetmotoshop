@@ -1,0 +1,81 @@
+<!doctype html>
+<html
+  lang="vi"
+  xmlns:th="http://www.thymeleaf.org"
+  xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
+>
+  <head th:replace="~{fragments/layout :: head('Chi tiết đơn hàng')}"></head>
+  <body>
+    <header th:replace="~{fragments/layout :: navbar}"></header>
+    <main class="container" id="main">
+      <div th:replace="~{fragments/layout :: alerts}"></div>
+      <h1 th:text="|Đơn hàng #${order.id}|"></h1>
+      <p th:text="|Trạng thái: ${order.status} · ${order.paymentMethod}|"></p>
+      <p
+        th:text="|${order.customerName} · ${order.phone} · ${order.address}|"
+      ></p>
+      <p th:text="${order.note}"></p>
+      <table>
+        <thead>
+          <tr>
+            <th>Sản phẩm</th>
+            <th>Màu</th>
+            <th>Số lượng</th>
+            <th>Thành tiền</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr th:each="i:${order.items}">
+            <td th:text="${i.productNameSnapshot}"></td>
+            <td
+              th:text="|${i.variantName ?: ''} · ${i.colorName ?: ''} · ${i.size ?: ''}|"
+            ></td>
+            <td th:text="${i.quantity}"></td>
+            <td th:text="${i.subtotal}"></td>
+          </tr>
+        </tbody>
+      </table>
+      <p
+        th:text="|Tổng tiền: ${order.totalAmount} ₫ · Cọc: ${order.depositAmount} ₫|"
+      ></p>
+      <form th:action="@{/orders/{id}/cancel(id=${order.id})}" method="post">
+        <button>Hủy đơn</button>
+      </form>
+      <a th:href="@{/account/orders/{id}/documents(id=${order.id})}"
+        >Chứng từ bán hàng</a
+      >
+      <section th:if="${order.status=='DONE'}">
+        <article th:each="item:${order.items}">
+          <h3 th:text="${item.productNameSnapshot}"></h3>
+          <form
+            th:action="@{/account/items/{id}/return(id=${item.id})}"
+            method="post"
+          >
+            <label
+              >Số lượng trả<input
+                name="quantity"
+                type="number"
+                min="1"
+                th:max="${item.quantity}"
+                value="1" /></label
+            ><label>Lý do<input name="reason" required maxlength="255" /></label
+            ><label>Mã xe trả (nếu có)<input name="vehicleUnitIds" /></label
+            ><button>Yêu cầu trả hàng</button>
+          </form>
+          <form
+            th:if="${item.warrantyMonths>0}"
+            th:action="@{/account/items/{id}/warranty(id=${item.id})}"
+            method="post"
+          >
+            <label
+              >Mã xe bảo hành<input type="number" name="vehicleUnitId" /></label
+            ><label
+              >Tình trạng<input name="issue" required maxlength="255" /></label
+            ><button>Yêu cầu bảo hành</button>
+          </form>
+        </article>
+      </section>
+    </main>
+    <footer th:replace="~{fragments/layout :: footer}"></footer>
+  </body>
+</html>
