@@ -1,0 +1,35 @@
+<!doctype html>
+<html
+  lang="vi"
+  xmlns:th="http://www.thymeleaf.org"
+  xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
+>
+  <head th:replace="~{fragments/layout :: head('Chứng từ bán hàng')}"></head>
+  <body>
+    <header th:replace="~{fragments/layout :: navbar}"></header>
+    <main class="container" id="main">
+      <div th:replace="~{fragments/layout :: alerts}"></div>
+      <h1>Chứng từ bán hàng</h1>
+      <p th:text="${document.notice}"></p>
+      <p
+        th:text="|Đơn #${document.order.id} · ${document.order.customer_name} · ${document.order.status}|"
+      ></p>
+      <h2>Hàng hóa</h2>
+      <div th:replace="~{fragments/business :: rows(${document.lines})}"></div>
+      <h2>Xác nhận tiền mặt</h2>
+      <p th:text="|Đã nhận: ${document.cash.cash_received} ₫|"></p>
+      <p th:text="${document.cash.received_by}"></p>
+      <p th:text="${document.cash.cash_received_at}"></p>
+      <h2>Hoàn tiền</h2>
+      <div
+        th:replace="~{fragments/business :: rows(${document.refunds})}"
+      ></div>
+      <h2>Xe bàn giao</h2>
+      <div
+        th:replace="~{fragments/business :: rows(${document.vehicles})}"
+      ></div>
+      <button type="button" onclick="window.print()">In chứng từ</button>
+    </main>
+    <footer th:replace="~{fragments/layout :: footer}"></footer>
+  </body>
+</html>

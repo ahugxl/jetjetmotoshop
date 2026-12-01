@@ -1,0 +1,59 @@
+<!doctype html>
+<html
+  lang="vi"
+  xmlns:th="http://www.thymeleaf.org"
+  xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
+>
+  <head th:replace="~{fragments/layout :: head('Quản lý đơn hàng')}"></head>
+  <body>
+    <header th:replace="~{fragments/layout :: navbar}"></header>
+    <main class="container" id="main">
+      <div th:replace="~{fragments/layout :: alerts}"></div>
+      <nav class="admin-menu" aria-label="Quản trị">
+        <a th:href="@{/admin}">Dashboard</a
+        ><a th:href="@{/admin/products}">Sản phẩm</a
+        ><a th:href="@{/admin/orders}">Đơn hàng</a
+        ><a sec:authorize="hasRole('ADMIN')" th:href="@{/admin/users}"
+          >Người dùng</a
+        ><a sec:authorize="hasRole('ADMIN')" th:href="@{/admin/analytics}"
+          >Analytics hành vi</a
+        >
+        <form
+          sec:authorize="hasRole('ADMIN')"
+          th:action="@{/admin/reindex}"
+          method="post"
+        >
+          <button>Reindex VectorStore</button>
+        </form>
+      </nav>
+      <h1>Đơn hàng</h1>
+      <table>
+        <thead>
+          <tr>
+            <th>Mã đơn</th>
+            <th>Khách hàng</th>
+            <th>Trạng thái</th>
+            <th>Tổng</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr th:each="o:${result.content}">
+            <td>
+              <a
+                th:href="@{/admin/orders/{id}(id=${o.id})}"
+                th:text="${o.id}"
+              ></a>
+            </td>
+            <td th:text="${o.userId}"></td>
+            <td th:text="${o.status}"></td>
+            <td th:text="${o.totalAmount}"></td>
+          </tr>
+        </tbody>
+      </table>
+      <nav
+        th:replace="~{fragments/layout :: pagination(${result},'/admin/orders')}"
+      ></nav>
+    </main>
+    <footer th:replace="~{fragments/layout :: footer}"></footer>
+  </body>
+</html>
