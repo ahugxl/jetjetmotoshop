@@ -13,7 +13,8 @@ public record OrderSummaryDto(
     String paymentMethod,
     BigDecimal totalAmount,
     BigDecimal depositAmount,
-    Instant createdAt) {
+    Instant createdAt,
+    String customerName) {
   public static OrderSummaryDto from(Order o) {
     return new OrderSummaryDto(
         o.getId(),
@@ -23,6 +24,7 @@ public record OrderSummaryDto(
         "CASH",
         o.getTotalAmount(),
         o.getDepositAmount(),
-        o.getCreatedAt());
+        o.getCreatedAt(),
+        o.getCustomerName());
   }
 }

@@ -29,6 +29,7 @@ import vn.motoshop.dto.OrderDto;
 import vn.motoshop.dto.ProductDto;
 import vn.motoshop.entity.*;
 import vn.motoshop.entity.User;
+import vn.motoshop.entity.Order;
 import vn.motoshop.security.*;
 import vn.motoshop.security.TrackingRateLimiter;
 import vn.motoshop.service.*;
@@ -818,5 +819,24 @@ class ThymeleafWebTest {
         .andReturn().getResponse().getContentAsString();
     assertThat(html).contains("href=\"/motorcycles?category=77\"");
     assertThat(html).doesNotContain("/search?q=xe+");
+  }
+
+  @Test
+  void adminOrderListRendersCustomerSnapshotWhenOrdersExist() throws Exception {
+    User buyer = new User();
+    buyer.setId(2L);
+    Order order = new Order();
+    order.setId(13L);
+    order.setUser(buyer);
+    order.setCustomerName("Nguyễn Minh Thành");
+    order.setOrderType("RETAIL");
+    order.setStatus("DONE");
+    order.setTotalAmount(new BigDecimal("12000000"));
+    order.setCreatedAt(Instant.now());
+    when(orders.all(anyInt(), anyInt())).thenReturn(
+        new PageResponse<>(List.of(OrderSummaryDto.from(order)), 0, 20, 1, 1));
+    String html = mvc.perform(get("/admin/orders").with(user("admin").roles("ADMIN")))
+        .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+    assertThat(html).contains("Nguyễn Minh Thành", "12.000.000", "/admin/orders/13");
   }
 }
