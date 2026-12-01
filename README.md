@@ -1,177 +1,258 @@
-# MotoShop - Spring MVC + Thymeleaf
+# MotoShop — Spring Boot + Thymeleaf
 
-Giao diện dùng Spring MVC/Thymeleaf theo bài mẫu giảng viên. Spring Boot 4.0.10, Java 21, Maven. Cấu hình local mặc định kết nối PostgreSQL/pgvector và MongoDB trong Docker; không cần Supabase, Atlas, Node, npm hay Vite để chạy ứng dụng.
+Ứng dụng bán xe máy và phụ kiện dùng Java 21, Spring Boot 4.0.10, Spring MVC/Thymeleaf, Spring Security, PostgreSQL và MongoDB. Chạy local bằng Docker; không cần React, Node.js, npm, Supabase hay MongoDB Atlas.
 
-## Chạy local
+## 1. Yêu cầu
 
-Chat Gemini trên profile `local`: đặt `CHAT_PROVIDER=google-genai`,
-`GEMINI_API_KEY` và `GEMINI_CHAT_MODEL` trong `.env`, rồi khởi động lại backend.
-Chat hoạt động độc lập với `VECTOR_ENABLED`; không cần bật embedding/vector để chat
-gọi công cụ đọc giá, tồn kho và trả thẻ sản phẩm. Khi AI gián đoạn, câu hỏi chung
-về xe/phụ kiện giá rẻ vẫn có thể lấy hàng còn bán theo giá tăng dần từ database.
+- Git và **JDK 21**.
+- Docker Desktop đang chạy với Linux containers và Docker Compose v2.
+- IntelliJ IDEA nếu chạy bằng IDE. Repository đã có Maven Wrapper, không cần cài Maven riêng.
+- Internet cho lần tải dependencies Maven và Docker images đầu tiên.
+- Cổng mặc định: web `8080`, PostgreSQL `5433`, MongoDB `27018`.
 
-**Cập nhật nghiệp vụ ngày 01/12/2026:** bản tham chiếu hiện tại là `aaf59a3`.
-Database Docker ứng dụng đã được duyệt và nâng lên V21; cleanup Mongo đã hoàn tất.
-Profile `local` dùng `spring.flyway.target=21`. Chạy IntelliJ với Active profiles
-`local` hoặc `local,starter`; tránh `dev` trên database starter vì V3 là dữ liệu demo cũ.
-Xem `docs/business-sync-20261201.md` để biết kết quả. Các migration cũ V1–V18 được giữ nguyên.
+Gemini và Cloudinary là tùy chọn. Có thể chạy cửa hàng với ảnh local và tắt AI.
 
-1. Cài JDK 21 và Docker Desktop. File `.env` ở gốc dự án đã chứa cấu hình local; khi tự tạo file, sao `.env.example` thành `.env`, đặt một mật khẩu local cho `POSTGRES_PASSWORD` và dùng cùng mật khẩu cho `DB_PASSWORD`.
-2. Tạo/start database:
+## 2. Clone và cấu hình môi trường
+
+Các lệnh dưới đây dùng PowerShell trên Windows:
+
+```powershell
+git clone https://github.com/ahugxl/jetjetmotoshop.git
+cd jetjetmotoshop
+Copy-Item .env.example .env
+notepad .env
+```
+
+File `.env` nằm ở gốc repository, cùng cấp `compose.yaml`, bên ngoài `backend`. Giữ các cấu hình khác trong mẫu và điền những dòng sau. Các mật khẩu này là **ví dụ cho máy demo local**, có thể thay bằng giá trị riêng:
+
+```properties
+SPRING_PROFILES_ACTIVE=local,starter
+POSTGRES_DB=motoshop
+POSTGRES_USER=motoshop
+POSTGRES_PASSWORD=MotoShopLocal2026
+POSTGRES_PORT=5433
+MONGO_PORT=27018
+DB_URL=jdbc:postgresql://127.0.0.1:5433/motoshop
+DB_USERNAME=motoshop
+DB_PASSWORD=MotoShopLocal2026
+MONGODB_URI=mongodb://motoshop:MotoShopLocal2026@127.0.0.1:27018/motoshop?authSource=motoshop
+SERVER_PORT=8080
+STARTER_SEED=true
+STARTER_ADMIN_PASSWORD=AdminDemo2026
+STARTER_CUSTOMER_PASSWORD=CustomerDemo2026
+SEED_DEMO_USERS=false
+SEED_DEMO_TRACKING=false
+CHAT_PROVIDER=none
+VECTOR_ENABLED=false
+COOKIE_SECURE=false
+CORS_ORIGINS=http://localhost:8080
+APP_PUBLIC_URL=http://localhost:8080
+PUBLIC_MEDIA_MAP=
+CLOUDINARY_CLOUD_NAME=
+CLOUDINARY_API_KEY=
+CLOUDINARY_API_SECRET=
+```
+
+POSTGRES_PASSWORD, DB_PASSWORD và mật khẩu trong MONGODB_URI phải khớp. Nếu mật khẩu có ký tự đặc biệt, cần URL-encode khi đưa vào URI MongoDB. Hai mật khẩu starter cần ít nhất 12 ký tự.
+
+Tạo JWT secret Base64 bằng PowerShell:
+
+```powershell
+$jwtBytes = New-Object byte[] 48
+$randomGenerator = [System.Security.Cryptography.RandomNumberGenerator]::Create()
+$randomGenerator.GetBytes($jwtBytes)
+[Convert]::ToBase64String($jwtBytes)
+$randomGenerator.Dispose()
+```
+
+Chép kết quả vào dòng `JWT_SECRET=` trong `.env`. Để trống khóa Gemini/Cloudinary khi không sử dụng. Không commit `.env`; không cần `.env.test` để chạy ứng dụng.
+
+**Script tiện ích:** `setup.bat` có thể tạo `.env` demo khi chưa có file và khởi động database, nhưng dùng mật khẩu demo cố định. `run-docker.bat` chỉ chạy database. Không cần chạy hai script này nếu làm theo hướng dẫn thủ công dưới đây.
+
+## 3. Tạo database bằng Docker
+
+Mở Docker Desktop và đợi Engine running. Từ gốc repository:
 
 ```powershell
 docker compose up -d postgres mongo
 docker compose ps
 ```
 
-PostgreSQL nghe tại `127.0.0.1:5433`, MongoDB tại `127.0.0.1:27018`; các container có healthcheck. Compose tạo volumes mới riêng tên `motoshop-thymeleaf-starter-*`; không nạp dữ liệu Supabase/Atlas hoặc volume của thư mục tham chiếu.
-
-3. Mở dự án `backend` trong IntelliJ, dùng JDK 21, Main class `vn.motoshop.MotoShopApplication`, working directory là thư mục `backend`; đặt Active profiles là `local,starter` (hoặc để trống để đọc `SPRING_PROFILES_ACTIVE` từ `.env` ở thư mục cha). Hoặc chạy từ terminal:
+Đợi cả hai container báo **healthy**. Nếu cần xem lỗi:
 
 ```powershell
+docker compose logs --tail 80 postgres mongo
+```
+
+Compose chạy PostgreSQL `pgvector/pgvector:pg16` và MongoDB `mongo:8.0`. Trên volume mới:
+
+1. `docker/postgres-init.sql` tạo extension vector.
+2. `docker/mongo-init.js` tạo user MongoDB ứng dụng.
+3. Khi backend khởi động, Flyway tạo/cập nhật các bảng SQL bằng `backend/src/main/resources/db/migration` đến **V22**.
+4. Profile `starter` nạp danh mục và tồn kho minh họa từ `data/starter/catalog.json`, tạo tài khoản demo. Marker tránh nhập lại; kết quả ghi ở `.runtime/starter-ready.json`.
+
+Không cần nhập `.dump` PostgreSQL hoặc `.archive.gz` MongoDB để chạy demo.
+
+**Lưu ý database cũ:** tên volume cố định là `motoshop-thymeleaf-starter-postgres-data` và `motoshop-thymeleaf-starter-mongo-data`. Clone sang thư mục khác trên cùng máy vẫn có thể dùng lại dữ liệu. Đổi `.env` không thay mật khẩu đã khởi tạo trong volume. Starter dành cho database trống, không dùng để ghi đè dữ liệu đang có. V22 chuyển tài khoản SELLER cũ thành ADMIN và thu hồi refresh token tương ứng. Kiểm tra lịch sử Flyway và dữ liệu trước khi chạy bản mới với database cũ.
+
+## 4. Chạy ứng dụng
+
+### Cách A: IntelliJ IDEA
+
+1. Open `backend/pom.xml` dưới dạng Maven project; đợi tải dependencies. Nếu thiếu thư viện, chọn **Reload All Maven Projects**.
+2. Chọn **JDK 21** cho Project SDK, Module SDK và Maven Runner JRE.
+3. Tạo cấu hình chạy main class `vn.motoshop.MotoShopApplication`.
+4. Working directory: **đường dẫn tuyệt đối đến thư mục `backend`**.
+5. Active profiles: **`local,starter`**. Nếu dùng cấu hình Application, đặt Program arguments `--spring.profiles.active=local,starter`.
+6. Run và đợi log `Started MotoShopApplication`.
+
+Ứng dụng đọc `../.env` theo working directory `backend`. Không chọn profile `dev` cho dữ liệu starter vì profile này có dữ liệu demo cũ. Biến môi trường trong IntelliJ có thể ghi đè giá trị file.
+
+### Cách B: terminal
+
+Từ gốc repository:
+
+```powershell
+java -version
 cd backend
-.\mvnw.cmd spring-boot:run
+.\mvnw.cmd spring-boot:run "-Dspring-boot.run.profiles=local,starter"
 ```
 
-Mở http://localhost:8080. Flyway tạo schema mới trên PostgreSQL Docker; Mongo init tạo user ứng dụng `motoshop`. Database mới bắt đầu rỗng, không tự nhập dữ liệu cloud. Lệnh `docker compose down` chỉ dừng container và giữ volumes; không dùng `docker compose down -v` nếu muốn giữ dữ liệu local.
-
-Cấu hình Docker starter dùng `local,starter` và `STARTER_SEED=true`: nhập `data/starter/catalog.json`, không chạy `db/dev/V3__seed_dev.sql` hay `DevDataSeeder`. Hai mật khẩu tài khoản `seller` (ADMIN) và `customer` nằm trong `.env`, ở `STARTER_ADMIN_PASSWORD` và `STARTER_CUSTOMER_PASSWORD`. Không kết hợp profile `dev` khi nạp starter; initializer chỉ chấp nhận database trống và dùng marker để tránh nhập lại. Kết quả nhập được ghi vào `.runtime/starter-ready.json`. V9–V18 đã chạy trên PostgreSQL test riêng: từ schema sạch và một fixture nâng cấp dữ liệu giả V8→V18; **đã nạp starter trên Docker local ở V18; chưa áp lên cloud**. Không khởi động bản mới với auto-Flyway trỏ vào database ứng dụng trước khi sao lưu, kiểm tra lịch sử Flyway và chuẩn bị bảng phân bổ tồn màu. Tài khoản demo chỉ được tạo khi `SEED_DEMO_USERS=true` và có `DEMO_USERS_PASSWORD` hợp lệ, không có mật khẩu mặc định. Profile `prod` bật cookie Secure, cần HTTPS. Dữ liệu thật không tự reset.
-
-## Cách viết theo tài liệu giảng viên
-
-- MVC `@Controller`, `@GetMapping`/`@PostMapping`, `Model`, `@ModelAttribute`, `@Valid`, `BindingResult`, `RedirectAttributes`.
-- Form HTML POST, `th:action`, `th:field`, `th:each`, fragment `th:replace`; nội dung người dùng dùng `th:text` để escape.
-- Web dùng Spring Security `formLogin`, session HttpOnly, CSRF mặc định. REST ở `api/` phục vụ tracking, chat, importer và các nghiệp vụ tích hợp; API dùng session phải có CSRF cho thao tác ghi. CRUD công khai trùng với form MVC không được khôi phục.
-- `controller/` và `controller/admin/` trả template; toàn bộ tracking/gợi ý/AI cũng vào service/config/security/dto/entity/mongo theo cấu trúc lớp eshop. Không thay đổi schema hay nghiệp vụ để đổi giao diện.
-- Giỏ guest dùng session như bài mẫu; sau đăng nhập CUSTOMER chuyển tới `/cart` (SELLER/ADMIN tới `/admin`) và gộp qua service hiện có. Token không lưu trong JavaScript.
-
-Đối chiếu trang mẫu và giới hạn kiểm chứng tại [chuyển đổi Thymeleaf](docs/thymeleaf-migration.md). Các biên bản `phase-7/8/9` là bằng chứng của phiên React trước chuyển đổi, không phải kết quả nghiệm thu Thymeleaf.
-
-## Chức năng
-
-Trang chủ, danh mục xe/phụ kiện, lọc/sắp xếp/phân trang, tương thích xe, tìm kiếm từ khóa/ngữ nghĩa, chi tiết và màu/ảnh theo `?mau=code`, tin tức/chính sách, liên hệ, đăng ký/đăng nhập, giỏ hàng, thanh toán, đơn hàng/hủy, hồ sơ, đánh giá và yêu cầu tư vấn.
-
-Khu `/admin`: bán hàng, sản phẩm (SQL lõi + Mongo thông số động), đơn, tư vấn, bài viết. Trang `/admin/business` bổ sung SKU/biến thể, xe theo số khung/số máy, kho, nhập hàng, bán tại quầy, phiếu thu/hoàn, khuyến mãi, báo giá, lịch hẹn, xưởng dịch vụ, đổi trả, bảo hành và nhật ký. `/account` có địa chỉ, yêu thích, lịch hẹn, hỗ trợ, bảo dưỡng, báo giá và xác nhận dự thảo từ chat. ADMIN có thêm người dùng, analytics, reindex, ảnh, tài khoản và audit. Server kiểm tra quyền, không chỉ ẩn menu. JavaScript thuần hỗ trợ chat SSE, thẻ sản phẩm/lịch sử/429, consent, tracking batch/dwell/impression và gợi ý.
-
-Ảnh minh họa tự tạo ở `backend/src/main/resources/static/art/colors/`; Cloudinary chỉ hoạt động khi được cấu hình. Giỏ chọn `productId + colorCode + variantId`; SQL giữ kho/giá theo biến thể và tổng khả dụng ở sản phẩm; đơn giữ snapshot tên, màu, kích cỡ và giá. Mongo giữ thông số/ảnh, màu chuỗi cũ vẫn đọc được. V8 đã kiểm chứng riêng tại [SQL V8 cloud](docs/v8-cloud-validation.md); không áp lại migration đã có. Xem [đối chiếu bản nghiệp vụ](docs/business-port.md).
-
-## Kiểm thử
+Hoặc đóng gói và chạy JAR, vẫn đứng tại `backend`:
 
 ```powershell
-# Từ gốc kho, không sử dụng database ứng dụng để chạy test
+.\mvnw.cmd clean package -DskipTests
+java -jar target/motoshop-0.0.1-SNAPSHOT.jar --spring.profiles.active=local,starter
+```
+
+`-DskipTests` chỉ để đóng gói nhanh, không chứng minh test đạt. Linux/macOS dùng `cp .env.example .env` và `sh ./mvnw` thay Wrapper Windows.
+
+| Địa chỉ | Chức năng |
+|---|---|
+| http://localhost:8080 | Cửa hàng Thymeleaf |
+| http://localhost:8080/login | Đăng nhập |
+| http://localhost:8080/admin | Quản trị, yêu cầu ADMIN |
+| http://localhost:8080/actuator/health | Kiểm tra ứng dụng, mong đợi `{"status":"UP"}` |
+| http://localhost:8080/swagger-ui/index.html | Swagger UI tương tác |
+| http://localhost:8080/v3/api-docs | OpenAPI JSON |
+
+### Tài khoản demo
+
+Sau lần nạp starter thành công trên database trống:
+
+| Đăng nhập | Quyền | Mật khẩu |
+|---|---|---|
+| `seller` | ADMIN, giữ tên tài khoản cũ của starter | STARTER_ADMIN_PASSWORD, ví dụ `AdminDemo2026` |
+| `customer` | CUSTOMER | STARTER_CUSTOMER_PASSWORD, ví dụ `CustomerDemo2026` |
+
+Bản hiện tại có hai vai trò CUSTOMER/ADMIN. Đổi biến mật khẩu starter sau khi đã nạp không tự đổi mật khẩu tài khoản hiện có.
+
+## 5. Tài liệu API: Swagger/OpenAPI
+
+Dự án tích hợp `springdoc-openapi-starter-webmvc-ui`; cấu hình ở `config/OpenApiConfig.java`. Khi backend chạy, mở **http://localhost:8080/swagger-ui/index.html** để xem endpoint, schema request/response và thử API.
+
+Profile `local` cho phép xem tài liệu công khai; cấu hình khác yêu cầu ADMIN.
+
+Thử endpoint cần JWT:
+
+1. Chọn `POST /api/auth/login`, bấm **Try it out**, gửi username/password tài khoản starter.
+2. Sao chép trường `accessToken` trong JSON trả về.
+3. Bấm **Authorize**, nhập token vào scheme `bearerAuth` và gọi endpoint theo quyền tài khoản.
+
+Ví dụ request nếu dùng mật khẩu mẫu:
+
+```json
+{"username":"customer","password":"CustomerDemo2026"}
+```
+
+CUSTOMER không được gọi API quản trị. Web Thymeleaf dùng session và CSRF; nếu dùng session để ghi qua REST cần tuân thủ CSRF của endpoint. Swagger mô tả REST API, không thay thế các thao tác form HTML trên website.
+
+Xuất đặc tả khi backend đang chạy:
+
+```powershell
+Invoke-WebRequest http://localhost:8080/v3/api-docs -OutFile openapi.json
+```
+
+Xem thêm [bề mặt MVC/REST](docs/api-surface.md), [thiết kế bảo mật](docs/security-design.md).
+
+## 6. Kiểm tra và chạy test
+
+Checklist sau cài đặt:
+
+- Trang chủ có sản phẩm và ảnh minh họa; tìm kiếm từ khóa, lọc và xem chi tiết được.
+- Đăng nhập customer, thêm giỏ và đặt hàng theo tồn kho.
+- Đăng nhập seller, mở trang quản trị sản phẩm, đơn và kho.
+- Health UP; Swagger/OpenAPI truy cập được.
+
+Đây là checklist dành cho người cài, không phải tuyên bố đã nghiệm thu trên mọi máy mới.
+
+Chạy test không kết nối database tích hợp từ gốc repository:
+
+```powershell
 .\tools\test-backend.ps1 -UnitOnly
-# Tương đương mvn clean test, integration opt-in được bỏ qua với lý do rõ ràng.
 ```
 
-Các test MockMvc render template thật, service giả; kiểm tra session, CSRF, ma trận role, màu, form validation và giỏ guest. [Biên bản đối chiếu nghiệp vụ hiện tại](docs/business-port.md) ghi số test và phạm vi cloud thực tế. Không dùng kết quả npm của React làm bằng chứng cho phiên bản Thymeleaf.
-
-## Test backend trên database test riêng
-
-Test tích hợp không đọc `DB_URL`/`MONGODB_URI` của ứng dụng; chỉ chạy khi đủ bốn biến `TEST_*` trong `.env.test`. Không trỏ `TEST_*` vào database ứng dụng. Bản Docker test hiện dùng PostgreSQL `127.0.0.1:55433` và MongoDB `127.0.0.1:27028`, khác với cổng chạy ứng dụng `5433` và `27018`. Xem [chốt chặn database test](docs/cloud-test-ddl-plan.md); cấu hình cloud test riêng chỉ dùng nếu chủ động thay `TEST_*`.
-
-Sao chép `.env.test.example` thành `.env.test` ở gốc và điền **bốn biến** (file ignored; không gửi secret vào chat):
-
-```properties
-TEST_DB_URL=jdbc:postgresql://127.0.0.1:55433/motoshop_test_migration
-TEST_DB_USERNAME=YOUR_LOCAL_TEST_USER
-TEST_DB_PASSWORD=YOUR_LOCAL_TEST_PASSWORD
-TEST_MONGODB_URI=mongodb://root:URL_ENCODED_PASSWORD@127.0.0.1:27028/motoshop_test_seed?authSource=admin
-```
-
-`TEST_DB_URL` không nhận `currentSchema`, `options`, `user/password` trong URL hoặc driver hook tùy ý. Helper tự sinh schema/role/database `motoshop_test_<nhóm>_<12 hex>`, kiểm không trùng tên ứng dụng (kể cả tên ứng dụng cũng có tiền tố test). URI Mongo test phải có database test rõ ràng. JDBC cần quyền tạo role NOLOGIN và schema; nếu thiếu quyền thì test lỗi an toàn, không tự chuyển sang role ứng dụng. Mỗi kết nối test/Flyway SET ROLE sang role test; preflight từ chối nếu role có thể ghi public. `public`/`extensions` chỉ được dùng để phân giải kiểu/hàm pgvector đã có, không lưu bảng test. Không di chuyển/drop extension của ứng dụng.
-
-Từ gốc dự án, với JAVA_HOME là JDK21:
+Hoặc từ `backend`, khi môi trường không đặt TEST_*:
 
 ```powershell
-# Unit + toàn bộ test tích hợp opt-in; tự đọc đúng bốn TEST_* từ .env.test
-.	ools	est-backend.ps1
-# Không kết nối cloud: xóa TEST_* trong tiến trình, in rõ lý do skip tích hợp
-.	ools	est-backend.ps1 -UnitOnly
+.\mvnw.cmd clean test
 ```
 
-Không dùng runner: đặt bốn TEST_* trực tiếp trong môi trường rồi chạy `backend/mvnw.cmd test`. Thiếu TEST_DB_URL **hoặc** một biến còn lại, các lớp cloud được skip với lý do ở console/Surefire XML; cấu hình có đủ nhưng sai thì FAIL, không lặng lẽ skip. Không tự đọc `.env` làm thông tin đăng nhập test. Model/embedding trong bộ backend là fixture, không gọi model trả phí. `ManifestCleanupTest` chỉ chạy khi có tham số cleanup; skip ca này trong lượt thường là có chủ đích.
+Test tích hợp chỉ bật khi đủ TEST_DB_URL, TEST_DB_USERNAME, TEST_DB_PASSWORD và TEST_MONGODB_URI; thiếu cấu hình sẽ bỏ qua và ghi lý do. Muốn chạy tích hợp, sao `.env.test.example` thành `.env.test`, cấu hình **database test riêng** rồi chạy `.\tools\test-backend.ps1` từ gốc. Không dùng database ứng dụng. Namespace test có tiền tố `motoshop_test_`; runner lưu manifest và chỉ dọn namespace của chính lần chạy. Log và số test ở `.cache/test-runs/`. Xem [chốt chặn database test](docs/cloud-test-ddl-plan.md).
 
-**Dọn tài nguyên:** manifest riêng từng run ở `.cache/test-namespaces/<UUID>.json`, không chứa URI/secret; lưu fingerprint target, namespace, cờ tạo và trạng thái. afterAll và shutdown hook dọn chính xác namespace đã tạo, kiểm tiền tố + manifest + marker server trước DROP. Hook không thể chạy khi mất điện/kill cưỡng bức. Danh sách còn sót luôn được in; không tự nhận/xóa tài nguyên cũ chỉ vì cùng tiền tố. Nếu cần khôi phục, kiểm manifest rồi chạy đúng một file (đường dẫn ví dụ phải thay bằng UUID có thật):
+## 7. Tính năng tùy chọn
 
-```powershell
-.	ools	est-backend.ps1 -CleanupManifest .cache/test-namespaces/UUID.json
+**Chat Gemini:** đặt CHAT_PROVIDER=google-genai, GEMINI_API_KEY hợp lệ và GEMINI_CHAT_MODEL phù hợp tài khoản; khởi động lại backend với `local,starter`. Chat dùng công cụ tra sản phẩm được khi VECTOR_ENABLED=false. Tìm kiếm ngữ nghĩa cần cấu hình embedding/vector và reindex riêng theo [vector-search.md](docs/vector-search.md); bật chat không tự bật tìm kiếm vector. AI cần Internet và quota.
+
+**Cloudinary:** điền CLOUDINARY_CLOUD_NAME, CLOUDINARY_API_KEY, CLOUDINARY_API_SECRET, CLOUDINARY_FOLDER rồi khởi động lại. Để trống vẫn xem được ảnh minh họa local. Không đưa khóa thật lên Git.
+
+## 8. Dừng, chạy lại và xử lý lỗi
+
+Dừng backend bằng Stop trong IntelliJ hoặc Ctrl+C. `docker compose stop` dừng database và giữ dữ liệu. Chạy lại bằng `docker compose up -d postgres mongo`, sau đó Run backend. `docker compose down` giữ volume; **`docker compose down -v` xóa volume database**, không dùng khi cần giữ dữ liệu.
+
+| Hiện tượng | Cách kiểm tra |
+|---|---|
+| Docker không kết nối | Mở Docker Desktop, kiểm tra `docker info` |
+| Cổng bị chiếm | Xem `docker ps`; đổi POSTGRES_PORT cùng DB_URL hoặc MONGO_PORT cùng MONGODB_URI |
+| Sai mật khẩu DB | Kiểm tra `.env` khớp mật khẩu đã tạo trong volume; không tự xóa volume |
+| Thiếu JWT/biến DB | Kiểm tra `.env` ở gốc, working directory backend và biến ghi đè trong IntelliJ |
+| Thiếu Cloudinary dependency | Reload Maven project, kiểm tra Internet và JDK 21; không thêm JAR thủ công |
+| Không nạp starter | Kiểm tra profile, STARTER_SEED, mật khẩu và dữ liệu/marker cũ |
+| Flyway lỗi checksum/migration | Kiểm tra đúng database và lịch sử; không sửa SQL đã áp, tự repair hoặc xóa lịch sử |
+| Chat gián đoạn | Kiểm tra provider, key, model, quota; restart sau khi đổi `.env` |
+
+## 9. Cấu trúc và giới hạn
+
+```text
+backend/
+  pom.xml, mvnw, mvnw.cmd
+  src/main/java/vn/motoshop/
+    entity/         Entity JPA và enum
+    repository/     Repository SQL
+    document/       Document MongoDB
+    mongo/          Repository MongoDB
+    service/        Nghiệp vụ, tracking, gợi ý, chatbot
+    dto/            DTO và JavaBean form
+    controller/     MVC Thymeleaf, có controller/admin/
+    api/            REST, có api/admin/
+    security/       Xác thực, phân quyền, rate limit
+    config/         Cấu hình, khởi tạo dữ liệu
+    exception/      Ngoại lệ nghiệp vụ
+  src/main/resources/
+    templates/      Thymeleaf
+    static/         CSS, JavaScript, ảnh
+    db/migration/   Flyway V1–V22
+    application*.properties
+  src/test/
+compose.yaml        Database Docker
+docker/             Script khởi tạo database
+data/starter/       Dữ liệu chạy thử
+tools/              Công cụ kiểm thử
+docs/               Tài liệu kỹ thuật
 ```
 
-Cleanup từ chối target fingerprint khác, tên public/tên ứng dụng, namespace ngoài manifest hoặc marker không khớp; giữ lại để người vận hành đối chiếu. Không dùng `DROP SCHEMA public`, `TRUNCATE` bảng ứng dụng, lệnh xóa wildcard hoặc `DROP OWNED`. Không xóa manifest trước khi trạng thái cleaned. Log + tổng số ca thực thi/bỏ qua/lỗi ở `.cache/test-runs/`; credential không được in ra.
+SQL quản lý tài khoản, đơn, biến thể/màu, tồn kho và giao dịch. Mongo lưu thông số/ảnh sản phẩm, đánh giá, hội thoại và hành vi. Đơn giữ snapshot màu, giá và số lượng. Web dùng form MVC, session và CSRF.
 
-**Hạn mức miễn phí, kiểm tra 23/11/2026:** Supabase Free có 500 MB database mỗi project theo [pricing chính thức](https://supabase.com/pricing). Atlas Free có 0.5 GB (BSON chưa nén + index), tối đa100 database/500 collection, tên database38byte theo [giới hạn Atlas](https://www.mongodb.com/docs/atlas/reference/free-shared-limitations/). Schema/vector/HNSW và index test cũng chiếm dung lượng; chạy tuần tự, dọn sau mỗi lớp, xem Usage trước/sau. Tách namespace không tách quota/IO khỏi ứng dụng khi dùng chung project/cluster. Không dùng load test trên gói chia sẻ này; kiểm lại quota theo tài khoản vì nhà cung cấp có thể thay đổi.
+Giới hạn: thu tiền mặt do quản trị xác nhận, chưa tích hợp cổng thanh toán/ngân hàng; tồn kho và số khung starter là dữ liệu minh họa. Session/giỏ guest ở bộ nhớ một instance. SQL/Mongo không có giao dịch nguyên tử xuyên hai DB. AI và tải ảnh cloud phụ thuộc dịch vụ ngoài.
 
-**E2E PHASE9:** đề xuất backend/DB test riêng; hoặc manifest chỉ các ID/slug/SKU mới của cùng run, xác minh rồi ARCHIVE qua API trong afterAll, sau khi bài reindex đã kết thúc. Chưa tự triển khai cleanup E2E hoặc thay trạng thái sản phẩm hiện có. ID72–77 do người dùng tự lưu trữ qua giao diện.
-
-**Flyway dev, kiểm tra chỉ đọc trong phiên:** V1–V7 đều success, bao gồm `V6__backend_only_data.sql`. Giữ tên/nội dung V6, không đổi migration đã áp thành V8 và không tự áp V8 trùng nội dung. Log: `.cache/phase10-flyway-dev-readonly.log`.
-
-
-## Giới hạn và giả lập
-
-- COD/chuyển khoản/đặt cọc mô phỏng; không tích hợp ngân hàng/cổng thanh toán.
-- Cloudinary upload/migration ảnh đã có nhưng là tùy chọn, chưa kiểm chứng bằng tài khoản Cloudinary thật ở lượt này. Ảnh demo/local vẫn dùng được khi để trống khóa.
-- Session và giỏ guest lưu trong bộ nhớ một instance, chưa có Spring Session/Redis; khởi động lại mất giỏ guest/phiên web.
-- Giao dịch SQL/Mongo không nguyên tử xuyên hai DB; giữ cơ chế bù/kiểm soát revision đang có.
-- AI thật cần provider/key/model/vector đúng và còn quota. Kiểm thử SSE giả không chứng minh chất lượng mô hình thật.
-- Mật khẩu/đăng ký/đặt hàng/ghi dữ liệu quản trị vẫn được kiểm tra bởi service hiện có. Không tự xóa sản phẩm PHASE9 hoặc dữ liệu cloud.
-
-Xem thêm [kiến trúc](docs/architecture.md), [phân bổ dữ liệu](docs/data-allocation.md), [tracking](docs/tracking.md), [bảo mật](docs/security-design.md), [đánh giá chatbot](docs/chatbot-eval.md).
-
-## Kiểm tra giao diện tự động (tùy chọn)
-
-Ứng dụng không cần Node. Riêng công cụ kiểm tra headless cần Node và Chrome:
-
-```powershell
-cd tools/web
-npm ci
-$env:E2E_BASE_URL='http://localhost:8080'
-npm run check
-npm run test:e2e
-# Chỉ dùng các tài khoản demo hiện có admin1/seller1/customer1:
-$env:E2E_PASSWORD='MAT_KHAU_DEMO_CUA_BAN'
-npm run test:roles
-Remove-Item Env:E2E_PASSWORD
-```
-
-Script không tạo tài khoản, sản phẩm hay đơn hàng: kiểm tra giỏ guest trong session và đọc trang theo role. Chat/tracking được intercept, không gửi sự kiện cloud hay gọi AI thật. Không chạy bộ này bằng tài khoản sản xuất. Đã xóa mã React, backup React local và scaffold Docker không dùng. Danh sách MVC/API còn hoạt động nằm ở [bề mặt ứng dụng](docs/api-surface.md).
-
-Kết quả dọn REST/React/Docker và kiểm thử mới nhất: [cleanup-validation.md](docs/cleanup-validation.md).
-
-Cấu trúc package thống nhất theo lớp: [biên bản gom package](docs/layer-package-refactor.md). Không còn package tracking/service, recommendation hoặc ai/chat riêng.
-
-## Cách viết Java theo mẫu giảng viên
-
-Code production và test dùng kiểu biến tường minh, không dùng `var`. Các form Thymeleaf là JavaBean có getter/setter, constructor không tham số và Bean Validation: RegisterForm, ProfileForm, CheckoutForm, CartItemForm, ReviewForm, ConsultationForm, ArticleForm, ProductForm. Controller đổi form sang DTO nghiệp vụ bằng `toRequest()`; các DTO dùng nội bộ/REST vẫn giữ hợp đồng hiện có.
-
-Các bước lọc/map/gom nhóm/tính tổng trên danh sách dùng vòng lặp for/while và tên biến theo nghiệp vụ. Giữ lambda DSL Spring Security, callback transaction và API stream thật của chat/Mongo khi cần. Không hạ phiên bản hoặc đổi dữ liệu cloud để đổi cách viết. Ví dụ và kết quả kiểm chứng: [java-style.md](docs/java-style.md).
-
-## Cấu hình đơn giản: properties và Gemini
-
-Cấu hình nằm trong `backend/src/main/resources/application.properties` và ba file profile `application-dev.properties`, `application-prod.properties`, `application-gemini.properties`. Không còn file cấu hình YAML hoặc provider AI dự phòng. Giá trị bí mật vẫn lấy từ `.env` hoặc biến môi trường; không ghi vào file properties trong Git.
-
-- `dev`: chạy cửa hàng với AI tắt mặc định.
-- `dev,gemini`: chạy dev và bật Gemini chat/embedding; cần GEMINI_API_KEY và số chiều khớp bảng vector hiện có (cấu hình Gemini mặc định 768).
-- `prod,gemini`: production dùng Gemini, không seed demo.
-
-Ví dụ bật Gemini từ thư mục backend:
-
-```powershell
-$env:SPRING_PROFILES_ACTIVE='dev,gemini'
-.\mvnw.cmd spring-boot:run
-```
-
-Các selector cũ CHAT_PROVIDER/EMBEDDING_PROVIDER không còn dùng. Nếu trước đây đặt profile provider đã bỏ trong cấu hình môi trường riêng, thay bằng gemini. Không đổi số chiều của database đang có chỉ bằng đổi cấu hình. Flyway/migration vẫn giữ nguyên. Xem [configuration.md](docs/configuration.md).
-
-### Rút gọn Form nhập liệu
-
-Hồ sơ, thanh toán, đánh giá, tư vấn và bài viết dùng trực tiếp JavaBean trong `dto/` (`ProfileForm`, `CheckoutForm`, `ReviewForm`, `ConsultationForm`, `ArticleForm`) từ MVC controller xuống service. Không còn năm Request trùng dữ liệu. Các bộ chuyển đổi đăng ký, giỏ hàng và sản phẩm vẫn giữ vì phục vụ hợp đồng JSON hoặc phân tích thông số nhập liệu. Thống kê dashboard dùng `SalesDashboardService`; phương thức thống kê trạng thái đơn cũ đã bỏ.
-
-### Tồn kho theo màu
-
-Mỗi SKU/biến thể (màu và kích cỡ) có số lượng riêng trong SQL `product_variant`; `product.stock_quantity` là tổng đang bán. Bảng `product_color_stock` của V9 được giữ để chuyển dữ liệu và đối chiếu lịch sử, không còn là nguồn ghi kho mới. Đơn hàng trừ/hoàn đúng biến thể đã chọn. Mongo chỉ giữ tên/mã/ảnh màu. Giỏ hàng không giữ chỗ, checkout luôn kiểm lại tồn kho.
-
-Form quản trị nhập mỗi dòng: `Đỏ|red|#cc2222|/red.svg||5` (số cuối là tồn kho). Sản phẩm không có màu vẫn nhập ô tồn kho chung. Import màu dùng thêm `stockQuantity` trong mỗi object màu; số lượng phải được nhập rõ ràng, không được âm. Dữ liệu màu chuỗi cũ vẫn đọc được, nhưng muốn bán theo màu phải phân bổ số lượng trước.
-
-**Trạng thái migration:** V9–V18 đã được kiểm thử trong database/schema test riêng, gồm fixture dữ liệu giả nâng từ V8; V10 không cộng tồn trùng và giữ biến thể của đơn lịch sử. Chưa chạy trên cloud/database ứng dụng. Trước khi áp bản thật, sao lưu, kiểm tra Flyway và phân bổ tồn cũ theo màu/kích cỡ; migration không suy đoán cách chia số lượng gộp từ Mongo. Xem [đối chiếu](docs/business-port.md) và [phân bổ dữ liệu](docs/data-allocation.md).
-
-Lượt backend gần nhất (01/12/2026): **306 test phát hiện, 305 chạy, 1 bỏ qua, 0 lỗi/thất bại**. Log: `.cache/test-runs/20261201-025051-backend.log`. Kiểm thử upgrade V8→V18 riêng: `.cache/test-runs/20261201-024658-backend.log`. Kết quả này không thay cho kiểm thử trên bản sao dữ liệu ứng dụng hoặc duyệt giao diện bằng trình duyệt.
+Tài liệu: [kiến trúc](docs/architecture.md), [phân bổ dữ liệu](docs/data-allocation.md), [tracking](docs/tracking.md), [đánh giá chatbot](docs/chatbot-eval.md). Biên bản cũ trong docs ghi kết quả phiên bản trước, không đại diện kết quả test checkout mới clone.
