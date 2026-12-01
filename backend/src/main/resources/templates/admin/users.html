@@ -1,0 +1,77 @@
+<!doctype html>
+<html
+  lang="vi"
+  xmlns:th="http://www.thymeleaf.org"
+  xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
+>
+  <head th:replace="~{fragments/layout :: head('Người dùng')}"></head>
+  <body>
+    <header th:replace="~{fragments/layout :: navbar}"></header>
+    <main class="container" id="main">
+      <div th:replace="~{fragments/layout :: alerts}"></div>
+      <nav class="admin-menu" aria-label="Quản trị">
+        <a th:href="@{/admin}">Dashboard</a
+        ><a th:href="@{/admin/products}">Sản phẩm</a
+        ><a th:href="@{/admin/orders}">Đơn hàng</a
+        ><a sec:authorize="hasRole('ADMIN')" th:href="@{/admin/users}"
+          >Người dùng</a
+        ><a sec:authorize="hasRole('ADMIN')" th:href="@{/admin/analytics}"
+          >Analytics hành vi</a
+        >
+        <form
+          sec:authorize="hasRole('ADMIN')"
+          th:action="@{/admin/reindex}"
+          method="post"
+        >
+          <button>Reindex VectorStore</button>
+        </form>
+      </nav>
+      <h1>Người dùng</h1>
+      <div class="table-wrap">
+        <table>
+          <tr>
+            <th>Tên đăng nhập</th>
+            <th>Email</th>
+            <th>Quyền</th>
+            <th>Hoạt động</th>
+          </tr>
+          <tr th:each="u:${result.content}">
+            <td th:text="${u.username}"></td>
+            <td th:text="${u.email}"></td>
+            <td>
+              <form
+                th:action="@{/admin/users/{id}/role(id=${u.id})}"
+                method="post"
+              >
+                <select name="role" aria-label="Quyền">
+                  <option
+                    th:each="r:${roles}"
+                    th:value="${r}"
+                    th:text="${r}"
+                    th:selected="${r.name()==u.role}"
+                  ></option></select
+                ><button>Đổi quyền</button>
+              </form>
+            </td>
+            <td>
+              <form
+                th:action="@{/admin/users/{id}/enabled(id=${u.id})}"
+                method="post"
+              >
+                <input
+                  type="hidden"
+                  name="enabled"
+                  th:value="${!u.enabled}"
+                /><button th:text="${u.enabled?'Khóa':'Mở khóa'}"></button>
+              </form>
+            </td>
+          </tr>
+        </table>
+      </div>
+      <nav
+        th:replace="~{fragments/layout :: pagination(${result},'/admin/users')}"
+      ></nav>
+    </main>
+    <footer th:replace="~{fragments/layout :: footer}"></footer>
+  </body>
+</html>
