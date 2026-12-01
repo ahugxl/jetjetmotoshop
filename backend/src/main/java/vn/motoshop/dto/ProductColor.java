@@ -18,6 +18,31 @@ public record ProductColor(
     this(name, code, hex, image, gallery, null);
   }
 
+  /** Presentation fallback only: catalog photographs remain the color reference. */
+  public String swatchStyle() {
+    if (hex != null && hex.matches("#[0-9a-fA-F]{6}")) return "background:" + hex;
+    String normalized = Normalizer.normalize(name.toLowerCase(Locale.ROOT).replace('đ', 'd'), Normalizer.Form.NFD)
+        .replaceAll("\\p{M}", "");
+    Map<String, String> shades = new LinkedHashMap<>();
+    shades.put("den", "#242729"); shades.put("trang", "#f7f7f4");
+    shades.put("bac", "#b9c0c4"); shades.put("xam", "#777f83");
+    shades.put("do", "#bd3035"); shades.put("xanh la", "#376e55");
+    shades.put("xanh", "#315d87"); shades.put("nau", "#87614b");
+    shades.put("vang", "#d6b24f"); shades.put("cam", "#d77737");
+    shades.put("hong", "#c9809f"); shades.put("tim", "#77688c");
+    List<String> colors = new ArrayList<>();
+    for (Map.Entry<String, String> entry : shades.entrySet()) {
+      if (java.util.regex.Pattern.compile("(?:^|[^a-z])" + entry.getKey() + "(?:$|[^a-z])").matcher(normalized).find()) {
+        if (entry.getKey().equals("xanh") && normalized.contains("xanh la")) continue;
+        colors.add(entry.getValue());
+      }
+    }
+    if (colors.isEmpty()) return "background:#b8bfc0";
+    if (colors.size() == 1) return "background:" + colors.getFirst();
+    return "background:linear-gradient(135deg," + colors.get(0) + " 0%," + colors.get(0)
+        + " 50%," + colors.get(1) + " 50%," + colors.get(1) + " 100%)";
+  }
+
   public ProductColor withStock(Integer quantity) {
     return new ProductColor(name, code, hex, image, gallery, quantity);
   }

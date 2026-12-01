@@ -88,8 +88,9 @@ public class AdminPageController {
   }
 
   @PostMapping("/orders/{id}/status")
-  public String status(@PathVariable Long id, @RequestParam OrderStatus status, RedirectAttributes ra) {
+  public String status(@PathVariable Long id, @RequestParam(required = false) OrderStatus status, RedirectAttributes ra) {
     try {
+      if (status == null) throw new IllegalArgumentException("Vui lòng chọn trạng thái tiếp theo.");
       orderService.transition(id, status);
       ra.addFlashAttribute("message", "Đã cập nhật trạng thái đơn.");
     } catch (ApiException | IllegalArgumentException exception) {

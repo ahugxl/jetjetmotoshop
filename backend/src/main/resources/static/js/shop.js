@@ -178,7 +178,9 @@
   });
   document.querySelectorAll("[data-image]").forEach((button) =>
     button.addEventListener("click", () => {
-      document.getElementById("main-image").src = button.dataset.image;
+      const image = document.getElementById("main-image");
+      delete image.dataset.fallbackUsed;
+      image.src = button.dataset.image;
     }),
   );
   const colorButtons = [...document.querySelectorAll(".colors button")];
@@ -216,22 +218,51 @@
   }
   function card(p) {
     const node = document.createElement("article");
-    node.className = "card";
+    node.className = "product-card";
     const link = document.createElement("a");
     link.href = "/products/" + encodeURIComponent(p.slug || p.id);
+    link.className =
+      "product-image" + (p.type === "MOTORBIKE" ? " motorcycle-stage" : "");
     const image = document.createElement("img");
     image.src = safeImage(p.thumbnailUrl);
     image.alt = p.name;
     image.loading = "lazy";
+    image.className = p.type === "MOTORBIKE" ? "motorcycle-photo" : "";
     image.dataset.fallback =
       p.type === "MOTORBIKE" ? "/art/scooter.svg" : "/art/accessory.svg";
+    const badge = document.createElement("span");
+    badge.className = "product-badge";
+    badge.textContent = p.type === "MOTORBIKE" ? "Xe máy" : "Phụ kiện";
+    link.append(image, badge);
+    const body = document.createElement("div");
+    body.className = "product-card-body";
+    const brand = document.createElement("div");
+    brand.className = "eyebrow subtle";
+    brand.textContent = [p.brand?.name, p.category?.name]
+      .filter(Boolean)
+      .join(" · ");
     const name = document.createElement("h3");
-    name.textContent = p.name;
-    const price = document.createElement("p");
-    price.className = "price";
-    price.textContent = new Intl.NumberFormat("vi-VN").format(p.price) + " ₫";
-    link.append(image, name);
-    node.append(link, price);
+    const title = document.createElement("a");
+    title.href = link.href;
+    title.textContent = p.name;
+    name.append(title);
+    const price = document.createElement("div");
+    price.className = "product-price";
+    price.textContent =
+      p.price > 0
+        ? (p.colors?.length > 1 ? "Từ " : "") +
+          new Intl.NumberFormat("vi-VN").format(p.price) +
+          " ₫"
+        : "Liên hệ báo giá";
+    const meta = document.createElement("div");
+    meta.className = "product-meta";
+    const rating = document.createElement("span");
+    rating.textContent = p.avgRating > 0 ? p.avgRating.toFixed(1) : "Mới";
+    const stock = document.createElement("span");
+    stock.textContent = p.stockQuantity > 0 ? "Còn hàng" : "Hết hàng";
+    meta.append(rating, stock);
+    body.append(brand, name, price, meta);
+    node.append(link, body);
     return node;
   }
   document

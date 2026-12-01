@@ -5,34 +5,44 @@
   xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
 >
   <head th:replace="~{fragments/layout :: head('Đăng nhập')}"></head>
-  <body>
+  <body th:classappend="${view.admin ? 'admin-page' : ''}">
     <header th:replace="~{fragments/layout :: navbar}"></header>
     <main class="container" id="main">
       <div th:replace="~{fragments/layout :: alerts}"></div>
-      <section class="form-card">
-        <h1>Đăng nhập</h1>
-        <p th:if="${param.error}" class="error" role="alert">
-          Sai thông tin đăng nhập hoặc tài khoản bị khóa.
-        </p>
-        <p th:if="${param.logout}">Bạn đã đăng xuất.</p>
-        <form th:action="@{/login}" method="post">
-          <label
-            >Tên đăng nhập<input
-              name="username"
-              autocomplete="username"
-              required
-              maxlength="50" /></label
-          ><label
-            >Mật khẩu<input
-              type="password"
-              name="password"
-              autocomplete="current-password"
-              required
-              maxlength="72" /></label
-          ><button>Đăng nhập</button>
-        </form>
-        <a th:href="@{/register}">Tạo tài khoản</a>
-      </section>
+      <div class="auth-page">
+        <aside class="auth-story">
+          <span class="eyebrow light">ĐỒNG HÀNH CÙNG BẠN</span>
+          <h2>CHỌN XE.<br />CHỌN HÀNH TRÌNH.</h2>
+          <p>
+            Một tài khoản để lưu chiếc xe yêu thích, theo dõi đơn hàng và nhận
+            tư vấn phù hợp.
+          </p>
+        </aside>
+        <section class="form-card">
+          <h1>Đăng nhập</h1>
+          <p th:if="${param.error}" class="error" role="alert">
+            Sai thông tin đăng nhập hoặc tài khoản bị khóa.
+          </p>
+          <p th:if="${param.logout}">Bạn đã đăng xuất.</p>
+          <form th:action="@{/login}" method="post">
+            <label
+              >Tên đăng nhập<input
+                name="username"
+                autocomplete="username"
+                required
+                maxlength="50" /></label
+            ><label
+              >Mật khẩu<input
+                type="password"
+                name="password"
+                autocomplete="current-password"
+                required
+                maxlength="72" /></label
+            ><button>Đăng nhập</button>
+          </form>
+          <a th:href="@{/register}">Tạo tài khoản</a>
+        </section>
+      </div>
     </main>
     <footer th:replace="~{fragments/layout :: footer}"></footer>
   </body>

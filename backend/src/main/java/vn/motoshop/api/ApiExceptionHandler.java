@@ -119,6 +119,11 @@ public class ApiExceptionHandler {
     return response(HttpStatus.UNAUTHORIZED, "Phiên không hợp lệ", request, List.of());
   }
 
+  @ExceptionHandler(org.springframework.web.context.request.async.AsyncRequestNotUsableException.class)
+  void disconnected(org.springframework.web.context.request.async.AsyncRequestNotUsableException exception) {
+    log.debug("Client disconnected from an asynchronous response");
+  }
+
   @ExceptionHandler(Exception.class)
   ResponseEntity<ApiError> unexpected(Exception ex, HttpServletRequest request) {
     // Không log message DB vì có thể kèm URI hoặc thông tin nhạy cảm.

@@ -779,4 +779,34 @@ class ThymeleafWebTest {
         .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
     assertThat(html).contains("/orders/1/inspect-failed").doesNotContain("/orders/1/failure", "/orders/1/receive-failed");
   }
+
+  @Test
+  void checkoutFailureKeepsCustomerInputAndRequestId() throws Exception {
+    UUID requestId = UUID.randomUUID();
+    when(checkout.place(any())).thenThrow(vn.motoshop.exception.ApiException.conflict("Sản phẩm vừa hết hàng"));
+    String html = mvc.perform(post("/checkout").with(user(customer)).with(csrf())
+        .param("requestId", requestId.toString()).param("orderType", "RETAIL")
+        .param("paymentMethod", "CASH").param("customerName", "Nguyễn Văn A")
+        .param("phone", "0901234567").param("address", "TP HCM"))
+        .andExpect(status().isOk()).andExpect(view().name("order/checkout"))
+        .andReturn().getResponse().getContentAsString();
+    assertThat(html).contains("Sản phẩm vừa hết hàng", requestId.toString(), "Nguyễn Văn A");
+  }
+
+  @Test
+  void motorbikeCheckoutStartsWithPickupInsteadOfSubmittingDelivery() throws Exception {
+    mvc.perform(get("/checkout").with(user(customer)))
+        .andExpect(model().attribute("pickupOnly", true))
+        .andExpect(model().attribute("form", org.hamcrest.Matchers.hasProperty("fulfillmentMethod", org.hamcrest.Matchers.is("PICKUP"))));
+  }
+
+  @Test
+  void cancelledOrderDoesNotOfferCustomerCancellationAgain() throws Exception {
+    OrderDto order = new OrderDto(1L, 1L, "RETAIL", "CANCELLED", "CASH", "Khách",
+        "0901234567", "HCM", "", BigDecimal.TEN, BigDecimal.ZERO, Instant.now(), List.of());
+    when(orders.mine(1L)).thenReturn(order);
+    String html = mvc.perform(get("/orders/1").with(user(customer))).andExpect(status().isOk())
+        .andReturn().getResponse().getContentAsString();
+    assertThat(html).doesNotContain("action=\"/orders/1/cancel\"");
+  }
 }

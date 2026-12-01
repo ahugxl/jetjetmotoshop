@@ -1,25 +1,55 @@
 <!doctype html>
 <html lang="vi" xmlns:th="http://www.thymeleaf.org">
   <head th:replace="~{fragments/layout :: head('Nghiệp vụ cửa hàng')}"></head>
-  <body>
+  <body th:classappend="${view.admin ? 'admin-page' : ''}">
     <header th:replace="~{fragments/layout :: navbar}"></header>
     <main class="container" id="main">
       <div th:replace="~{fragments/layout :: alerts}"></div>
       <h1>Nghiệp vụ cửa hàng</h1>
-      <nav th:replace="~{fragments/business :: admin-nav}"></nav>
+
       <h2 th:text="${resource}"></h2>
       <section th:if="${resource=='receipts'}">
         <h3>Nhập kho</h3>
-        <form th:action="@{/admin/business/receipts}" method="post" class="form-card">
+        <form
+          th:action="@{/admin/business/receipts}"
+          method="post"
+          class="form-card"
+        >
           <input type="hidden" name="requestKey" th:value="${requestKey}" />
-          <label>Biến thể<select name="variantId" required>
-            <option th:each="variant:${choices.variants}" th:value="${variant.id}"
-                    th:text="|${variant.product_name} · ${variant.name}|"></option>
-          </select></label>
-          <label>Số lượng<input name="quantity" type="number" min="1" max="9999" value="1" required /></label>
-          <label>Giá vốn mỗi sản phẩm<input name="unitCost" type="number" min="0" step="0.01" required /></label>
-          <label>Số khung | số máy (mỗi xe một dòng)<textarea name="serials" maxlength="30000"></textarea></label>
-          <label>Ghi chú<textarea name="note" maxlength="1000"></textarea></label>
+          <label
+            >Biến thể<select name="variantId" required>
+              <option
+                th:each="variant:${choices.variants}"
+                th:value="${variant.id}"
+                th:text="|${variant.product_name} · ${variant.name}|"
+              ></option></select
+          ></label>
+          <label
+            >Số lượng<input
+              name="quantity"
+              type="number"
+              min="1"
+              max="9999"
+              value="1"
+              required
+          /></label>
+          <label
+            >Giá vốn mỗi sản phẩm<input
+              name="unitCost"
+              type="number"
+              min="0"
+              step="0.01"
+              required
+          /></label>
+          <label
+            >Số khung | số máy (mỗi xe một dòng)<textarea
+              name="serials"
+              maxlength="30000"
+            ></textarea>
+          </label>
+          <label
+            >Ghi chú<textarea name="note" maxlength="1000"></textarea>
+          </label>
           <button>Nhập kho</button>
         </form>
       </section>
@@ -227,8 +257,7 @@
           </form>
         </article>
       </section>
-      
-      
+
       <section th:if="${resource=='counter'}">
         <p>
           Tiền mặt và xe giao tại cửa hàng; giá được kiểm tra lại khi xác nhận.
@@ -379,9 +408,7 @@
           ><button>Lưu</button>
         </form>
       </section>
-      
-      
-      
+
       <section th:if="${resource=='returns'}">
         <article th:each="row:${rows}">
           <h3 th:text="|Yêu cầu trả #${row.id}|"></h3>
@@ -445,7 +472,7 @@
           </form>
         </article>
       </section>
-      
+
       <section th:if="${resource=='profit'}">
         <dl>
           <div th:each="entry:${profit}">
@@ -471,7 +498,7 @@
           </form>
         </article>
       </section>
-      
+
       <section th:if="${resource=='reviews'}">
         <article class="card" th:each="review:${reviews.content}">
           <p th:text="${review.content}"></p>
@@ -509,7 +536,7 @@
           </form>
         </article>
       </section>
-      
+
       <section th:if="${resource=='media'}">
         <p th:if="${uploadedUrl}">
           <a th:href="${uploadedUrl}" th:text="${uploadedUrl}"></a>

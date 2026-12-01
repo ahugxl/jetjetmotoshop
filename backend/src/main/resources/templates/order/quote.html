@@ -5,7 +5,7 @@
   xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
 >
   <head th:replace="~{fragments/layout :: head('Xác nhận báo giá')}"></head>
-  <body>
+  <body th:classappend="${view.admin ? 'admin-page' : ''}">
     <header th:replace="~{fragments/layout :: navbar}"></header>
     <main class="container" id="main">
       <div th:replace="~{fragments/layout :: alerts}"></div>

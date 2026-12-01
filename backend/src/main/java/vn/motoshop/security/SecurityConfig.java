@@ -187,6 +187,7 @@ public class SecurityConfig {
                   .permitAll()
                   .requestMatchers(
                       "/css/**",
+                      "/fonts/**",
                       "/js/**",
                       "/images/**",
                       "/art/**",

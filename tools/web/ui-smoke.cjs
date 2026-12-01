@@ -62,7 +62,7 @@ const fs = require("fs");
       .getAttribute("value")) !== product.colors[1].code
   )
     throw Error("Selected color incorrect");
-  await page.getByRole("button", { name: "Thêm vào giỏ / đặt cọc" }).click();
+  await page.getByRole("button", { name: "Thêm vào giỏ hàng" }).click();
   await page.waitForURL("**/cart");
   if (
     !(await page.locator("main").innerText()).includes(product.colors[1].name)
@@ -72,7 +72,7 @@ const fs = require("fs");
   await page.goto(
     baseURL + "/products/" + product.slug + "?mau=" + product.colors[0].code,
   );
-  await page.getByRole("button", { name: "Thêm vào giỏ / đặt cọc" }).click();
+  await page.getByRole("button", { name: "Thêm vào giỏ hàng" }).click();
   await page.waitForURL("**/cart");
   if ((await page.locator("tbody tr").count()) !== 2)
     throw Error("Two colors not separate");

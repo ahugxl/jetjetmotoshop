@@ -5,51 +5,44 @@
   xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
 >
   <head th:replace="~{fragments/layout :: head('Quản lý đơn hàng')}"></head>
-  <body>
+  <body th:classappend="${view.admin ? 'admin-page' : ''}">
     <header th:replace="~{fragments/layout :: navbar}"></header>
     <main class="container" id="main">
       <div th:replace="~{fragments/layout :: alerts}"></div>
-      <nav class="admin-menu" aria-label="Quản trị">
-        <a th:href="@{/admin}">Dashboard</a
-        ><a th:href="@{/admin/products}">Sản phẩm</a
-        ><a th:href="@{/admin/orders}">Đơn hàng</a
-        ><a sec:authorize="hasRole('ADMIN')" th:href="@{/admin/users}"
-          >Người dùng</a
-        ><a sec:authorize="hasRole('ADMIN')" th:href="@{/admin/analytics}"
-          >Analytics hành vi</a
-        >
-        <form
-          sec:authorize="hasRole('ADMIN')"
-          th:action="@{/admin/reindex}"
-          method="post"
-        >
-          <button>Reindex VectorStore</button>
-        </form>
-      </nav>
+
       <h1>Đơn hàng</h1>
-      <table>
-        <thead>
-          <tr>
-            <th>Mã đơn</th>
-            <th>Khách hàng</th>
-            <th>Trạng thái</th>
-            <th>Tổng</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr th:each="o:${result.content}">
-            <td>
-              <a
-                th:href="@{/admin/orders/{id}(id=${o.id})}"
-                th:text="${o.id}"
-              ></a>
-            </td>
-            <td th:text="${o.userId}"></td>
-            <td th:text="${o.status}"></td>
-            <td th:text="${o.totalAmount}"></td>
-          </tr>
-        </tbody>
-      </table>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Mã đơn</th>
+              <th>Khách hàng</th>
+              <th>Trạng thái</th>
+              <th>Tổng</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr th:each="o:${result.content}">
+              <td>
+                <a
+                  th:href="@{/admin/orders/{id}(id=${o.id})}"
+                  th:text="${o.id}"
+                ></a>
+              </td>
+              <td th:text="${o.customerName}"></td>
+              <td
+                class="status-badge"
+                th:attr="data-status=${o.status}"
+                th:text="${view.status(o.status)}"
+              ></td>
+              <td
+                th:text="${#numbers.formatDecimal(o.totalAmount,0,'POINT',0,'COMMA')} + ' ₫'"
+              ></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <p th:if="${#lists.isEmpty(result.content)}">Chưa có đơn hàng.</p>
       <nav
         th:replace="~{fragments/layout :: pagination(${result},'/admin/orders')}"
       ></nav>

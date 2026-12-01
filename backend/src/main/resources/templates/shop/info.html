@@ -5,13 +5,96 @@
   xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
 >
   <head th:replace="~{fragments/layout :: head('Thông tin')}"></head>
-  <body>
+  <body th:classappend="${view.admin ? 'admin-page' : ''}">
     <header th:replace="~{fragments/layout :: navbar}"></header>
     <main class="container" id="main">
       <div th:replace="~{fragments/layout :: alerts}"></div>
-      <h1 th:text="${title}"></h1>
-      <p th:text="${text}"></p>
-      <a th:href="@{/}">Về trang chủ</a>
+      <th:block th:if="${title == 'Giới thiệu'}"
+        ><div class="page-banner">
+          <span class="eyebrow">CÂU CHUYỆN MOTOSHOP</span>
+          <h1>Đồng hành từ lựa chọn đầu tiên.</h1>
+          <p>Một chiếc xe phù hợp mở ra nhiều hành trình ý nghĩa.</p>
+        </div>
+        <section class="section about-grid">
+          <div>
+            <h2>Chúng tôi tin vào<br />những lựa chọn rõ ràng.</h2>
+            <p>
+              MotoShop là không gian khám phá xe máy và phụ kiện: từ thông số kỹ
+              thuật, giá bán đến những món đồ tương thích với chiếc xe của bạn.
+            </p>
+            <p>
+              Chúng tôi muốn việc tìm hiểu chiếc xe mới trở nên dễ dàng, để bạn
+              tự tin lựa chọn theo nhu cầu và ngân sách.
+            </p>
+            <a class="button primary" href="/motorcycles"
+              >Tìm chiếc xe của bạn</a
+            >
+          </div>
+          <div class="about-art">
+            <span>MỖI CUNG ĐƯỜNG<br />MỘT CÂU CHUYỆN.</span>
+          </div>
+        </section>
+        <section class="values-grid section">
+          <article class="card">
+            <h3>Thông tin minh bạch</h3>
+            <p>Thông số, giá và tồn kho được trình bày rõ ràng.</p>
+          </article>
+          <article class="card">
+            <h3>Tư vấn tận tâm</h3>
+            <p>Bắt đầu từ nhu cầu thực tế của người sử dụng.</p>
+          </article>
+          <article class="card">
+            <h3>Lựa chọn phù hợp</h3>
+            <p>Tìm xe và phụ kiện theo cách riêng của bạn.</p>
+          </article>
+        </section></th:block
+      >
+      <th:block th:if="${title == 'Liên hệ'}"
+        ><div class="page-banner">
+          <span class="eyebrow">MOTOSHOP</span>
+          <h1>Liên hệ cửa hàng</h1>
+          <p>
+            Trao đổi trực tiếp tại cửa hàng hoặc dùng trợ lý AI để tìm hiểu sản
+            phẩm.
+          </p>
+        </div>
+        <section class="section contact-grid">
+          <div>
+            <h2>Trò chuyện cùng MotoShop</h2>
+            <div class="contact-info">
+              <div>
+                <strong>Không gian MotoShop</strong>
+                <p>
+                  Kết nối với MotoShop.<br />Liên hệ để được hướng dẫn đến cửa
+                  hàng.
+                </p>
+              </div>
+            </div>
+            <div class="contact-info">
+              <div>
+                <strong>Thông tin chính xác trước khi quyết định</strong>
+                <p>
+                  Liên hệ để xác nhận giá, phiên bản, màu sắc và tình trạng sản
+                  phẩm trước khi đặt hàng.
+                </p>
+              </div>
+            </div>
+          </div>
+          <div class="card form-stack">
+            <h2>Tìm sản phẩm phù hợp</h2>
+            <p>
+              Mở trợ lý AI ở góc màn hình để so sánh xe, phụ kiện và chuẩn bị
+              đơn hàng.
+            </p>
+            <a class="button primary" href="/motorcycles">Xem xe máy</a>
+          </div>
+        </section></th:block
+      >
+      <th:block th:if="${title != 'Giới thiệu' and title != 'Liên hệ'}"
+        ><h1 th:text="${title}"></h1>
+        <p th:text="${text}"></p>
+        <a class="button secondary" href="/">Về trang chủ</a></th:block
+      >
     </main>
     <footer th:replace="~{fragments/layout :: footer}"></footer>
   </body>

@@ -5,116 +5,209 @@
   xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
 >
   <head th:replace="~{fragments/layout :: head('Quản lý chi tiết đơn')}"></head>
-  <body>
+  <body th:classappend="${view.admin ? 'admin-page' : ''}">
     <header th:replace="~{fragments/layout :: navbar}"></header>
     <main class="container" id="main">
       <div th:replace="~{fragments/layout :: alerts}"></div>
-      <nav class="admin-menu" aria-label="Quản trị">
-        <a th:href="@{/admin}">Dashboard</a
-        ><a th:href="@{/admin/products}">Sản phẩm</a
-        ><a th:href="@{/admin/orders}">Đơn hàng</a
-        ><a sec:authorize="hasRole('ADMIN')" th:href="@{/admin/users}"
-          >Người dùng</a
-        ><a sec:authorize="hasRole('ADMIN')" th:href="@{/admin/analytics}"
-          >Analytics hành vi</a
-        >
-        <form
-          sec:authorize="hasRole('ADMIN')"
-          th:action="@{/admin/reindex}"
-          method="post"
-        >
-          <button>Reindex VectorStore</button>
-        </form>
-      </nav>
+
       <h1 th:text="|Đơn #${order.id}|"></h1>
-      <p th:text="|${order.customerName} · ${order.phone} · ${order.address}|"></p>
+      <p
+        th:text="|${order.customerName} · ${order.phone} · ${order.address}|"
+      ></p>
       <p th:text="${order.note}"></p>
-      <p th:text="|${statusLabels[order.status]} · Tổng: ${order.totalAmount} ₫ · Tiền mặt|"></p>
-      <section aria-label="Sản phẩm trong đơn">
-        <article class="card" th:each="i:${order.items}">
-          <h2 th:text="${i.productNameSnapshot}"></h2>
-          <p th:text="|${i.variantName ?: ''} · ${i.colorName ?: ''} · ${i.quantity} sản phẩm · ${i.subtotal} ₫|"></p>
-          <div th:if="${i.id != null and i.productType != null and i.productType.name() == 'MOTORBIKE'}">
-            <p th:each="v:${assignedVehicles[i.id]}" th:text="|Xe đã gán: ${v.chassisNumber} · Số máy: ${v.engineNumber}|"></p>
-            <div th:if="${canAssign and #lists.size(assignedVehicles[i.id]) < i.quantity}">
-              <form th:if="${not #lists.isEmpty(availableVehicles[i.id])}" class="form-card"
-                    th:action="@{/admin/orders/{id}/assign-vehicle(id=${order.id})}" method="post">
-                <input type="hidden" name="itemId" th:value="${i.id}" />
-                <label>Xe bàn giao
-                  <select name="unitId" required>
-                    <option value="">Chọn số khung / số máy</option>
-                    <option th:each="v:${availableVehicles[i.id]}" th:value="${v.id}"
-                            th:text="|${v.chassisNumber} · ${v.engineNumber}|"></option>
+      <p
+        th:text="|${statusLabels[order.status]} · Tổng: ${order.totalAmount} ₫ · Tiền mặt|"
+      ></p>
+      <div class="order-workspace">
+        <div>
+          <section aria-label="Sản phẩm trong đơn">
+            <article class="card" th:each="i:${order.items}">
+              <h2 th:text="${i.productNameSnapshot}"></h2>
+              <p
+                th:text="|${i.variantName ?: ''} · ${i.colorName ?: ''} · ${i.quantity} sản phẩm · ${i.subtotal} ₫|"
+              ></p>
+              <div
+                th:if="${i.id != null and i.productType != null and i.productType.name() == 'MOTORBIKE'}"
+              >
+                <p
+                  th:each="v:${assignedVehicles[i.id]}"
+                  th:text="|Xe đã gán: ${v.chassisNumber} · Số máy: ${v.engineNumber}|"
+                ></p>
+                <div
+                  th:if="${canAssign and #lists.size(assignedVehicles[i.id]) < i.quantity}"
+                >
+                  <form
+                    th:if="${not #lists.isEmpty(availableVehicles[i.id])}"
+                    class="form-card"
+                    th:action="@{/admin/orders/{id}/assign-vehicle(id=${order.id})}"
+                    method="post"
+                  >
+                    <input type="hidden" name="itemId" th:value="${i.id}" />
+                    <label
+                      >Xe bàn giao
+                      <select name="unitId" required>
+                        <option value="">Chọn số khung / số máy</option>
+                        <option
+                          th:each="v:${availableVehicles[i.id]}"
+                          th:value="${v.id}"
+                          th:text="|${v.chassisNumber} · ${v.engineNumber}|"
+                        ></option>
+                      </select>
+                    </label>
+                    <button>Gán xe vào dòng đơn</button>
+                  </form>
+                  <p th:if="${#lists.isEmpty(availableVehicles[i.id])}">
+                    Chưa có xe sẵn sàng phù hợp phiên bản này trong kho.
+                  </p>
+                </div>
+              </div>
+            </article>
+          </section>
+        </div>
+        <div>
+          <section class="card">
+            <h2>Tiền mặt</h2>
+            <p
+              th:text="|Đã thu: ${cashReceived} ₫ · Đã hoàn: ${cashRefunded} ₫ · Còn phải thu: ${cashOutstanding} ₫|"
+            ></p>
+            <form
+              th:if="${canCollect}"
+              class="form-card"
+              th:action="@{/admin/business/orders/{id}/cash(id=${order.id})}"
+              method="post"
+            >
+              <input
+                type="hidden"
+                name="expectedReceived"
+                th:value="${cashReceived}"
+              />
+              <label
+                >Tổng tiền mặt đã nhận sau lần này
+                <input
+                  name="amount"
+                  type="number"
+                  step="0.01"
+                  th:min="${cashNextMin}"
+                  th:max="${order.totalAmount}"
+                  required
+                />
+              </label>
+              <button>Xác nhận đã nhận tiền</button>
+            </form>
+            <form
+              th:if="${canRefund}"
+              class="form-card"
+              th:action="@{/admin/business/orders/{id}/refund(id=${order.id})}"
+              method="post"
+            >
+              <input type="hidden" name="requestKey" th:value="${requestKey}" />
+              <label
+                >Số tiền hoàn
+                <input
+                  name="amount"
+                  type="number"
+                  min="0.01"
+                  step="0.01"
+                  th:max="${cashRefundable}"
+                  required
+                />
+              </label>
+              <label
+                >Lý do hoàn tiền<input name="reason" maxlength="1000" required
+              /></label>
+              <button>Xác nhận đã hoàn tiền</button>
+            </form>
+          </section>
+          <section class="card">
+            <h2>Xử lý đơn</h2>
+            <form
+              th:if="${not #lists.isEmpty(statuses)}"
+              class="form-card"
+              th:action="@{/admin/orders/{id}/status(id=${order.id})}"
+              method="post"
+            >
+              <label
+                >Chuyển trạng thái
+                <select name="status" required>
+                  <option value="">Chọn trạng thái tiếp theo</option>
+                  <option
+                    th:each="s:${statuses}"
+                    th:value="${s}"
+                    th:text="${statusLabels[s.name()]}"
+                  ></option>
+                </select>
+              </label>
+              <button>Xác nhận chuyển trạng thái</button>
+            </form>
+            <p th:if="${order.status == 'DONE' or order.status == 'CANCELLED'}">
+              Đơn đã kết thúc.
+            </p>
+            <p>
+              Đơn chỉ được hoàn tất sau khi thu đủ tiền và gán đủ xe cần bàn
+              giao.
+            </p>
+            <a
+              th:href="@{/admin/business/orders/{id}/documents(id=${order.id})}"
+              >Xem / in chứng từ bán hàng</a
+            >
+          </section>
+          <details th:if="${canFail or canReceive or canInspect}">
+            <summary>Xử lý giao nhận</summary>
+            <form
+              th:if="${canFail}"
+              class="form-card"
+              th:action="@{/admin/business/orders/{id}/failure(id=${order.id})}"
+              method="post"
+            >
+              <label
+                >Lý do<input name="reason" maxlength="1000" required
+              /></label>
+              <button
+                th:text="${order.status == 'READY_FOR_PICKUP' ? 'Khách không đến nhận' : 'Ghi nhận giao thất bại'}"
+              ></button>
+            </form>
+            <form
+              th:if="${canReceive}"
+              class="form-card"
+              th:action="@{/admin/business/orders/{id}/receive-failed(id=${order.id})}"
+              method="post"
+            >
+              <label
+                >Lý do nhận hàng hoàn<input
+                  name="reason"
+                  maxlength="1000"
+                  required
+              /></label>
+              <button>Xác nhận đã nhận lại hàng</button>
+            </form>
+            <form
+              th:if="${canInspect}"
+              class="form-card"
+              th:action="@{/admin/business/orders/{id}/inspect-failed(id=${order.id})}"
+              method="post"
+            >
+              <fieldset th:each="item:${order.items}">
+                <legend
+                  th:text="|${item.productNameSnapshot} · dòng #${item.id}|"
+                ></legend>
+                <input type="hidden" name="itemId" th:value="${item.id}" />
+                <label
+                  >Kết luận
+                  <select name="decision">
+                    <option value="RESTOCK">Đủ điều kiện nhập lại kho</option>
+                    <option value="REPAIR">Cần sửa / Chờ xử lý</option>
+                    <option value="SCRAP">Loại khỏi hàng bán</option>
                   </select>
                 </label>
-                <button>Gán xe vào dòng đơn</button>
-              </form>
-              <p th:if="${#lists.isEmpty(availableVehicles[i.id])}">Chưa có xe sẵn sàng phù hợp phiên bản này trong kho.</p>
-            </div>
-          </div>
-        </article>
-      </section>
-      <section>
-        <h2>Tiền mặt</h2>
-        <p th:text="|Đã thu: ${cashReceived} ₫ · Đã hoàn: ${cashRefunded} ₫ · Còn phải thu: ${cashOutstanding} ₫|"></p>
-        <form th:if="${canCollect}" class="form-card" th:action="@{/admin/business/orders/{id}/cash(id=${order.id})}" method="post">
-          <input type="hidden" name="expectedReceived" th:value="${cashReceived}" />
-          <label>Tổng tiền mặt đã nhận sau lần này
-            <input name="amount" type="number" step="0.01" th:min="${cashNextMin}" th:max="${order.totalAmount}" required />
-          </label>
-          <button>Xác nhận đã nhận tiền</button>
-        </form>
-        <form th:if="${canRefund}" class="form-card" th:action="@{/admin/business/orders/{id}/refund(id=${order.id})}" method="post">
-          <input type="hidden" name="requestKey" th:value="${requestKey}" />
-          <label>Số tiền hoàn
-            <input name="amount" type="number" min="0.01" step="0.01" th:max="${cashRefundable}" required />
-          </label>
-          <label>Lý do hoàn tiền<input name="reason" maxlength="1000" required /></label>
-          <button>Xác nhận đã hoàn tiền</button>
-        </form>
-      </section>
-      <section>
-        <h2>Xử lý đơn</h2>
-        <form th:if="${not #lists.isEmpty(statuses)}" class="form-card" th:action="@{/admin/orders/{id}/status(id=${order.id})}" method="post">
-          <label>Chuyển trạng thái
-            <select name="status" required>
-              <option value="">Chọn trạng thái tiếp theo</option>
-              <option th:each="s:${statuses}" th:value="${s}" th:text="${statusLabels[s.name()]}"></option>
-            </select>
-          </label>
-          <button>Xác nhận chuyển trạng thái</button>
-        </form>
-        <p th:if="${order.status == 'DONE' or order.status == 'CANCELLED'}">Đơn đã kết thúc.</p>
-        <p>Đơn chỉ được hoàn tất sau khi thu đủ tiền và gán đủ xe cần bàn giao.</p>
-        <a th:href="@{/admin/business/orders/{id}/documents(id=${order.id})}">Xem / in chứng từ bán hàng</a>
-      </section>
-      <details th:if="${canFail or canReceive or canInspect}">
-        <summary>Xử lý giao nhận</summary>
-        <form th:if="${canFail}" class="form-card" th:action="@{/admin/business/orders/{id}/failure(id=${order.id})}" method="post">
-          <label>Lý do<input name="reason" maxlength="1000" required /></label>
-          <button th:text="${order.status == 'READY_FOR_PICKUP' ? 'Khách không đến nhận' : 'Ghi nhận giao thất bại'}"></button>
-        </form>
-        <form th:if="${canReceive}" class="form-card" th:action="@{/admin/business/orders/{id}/receive-failed(id=${order.id})}" method="post">
-          <label>Lý do nhận hàng hoàn<input name="reason" maxlength="1000" required /></label>
-          <button>Xác nhận đã nhận lại hàng</button>
-        </form>
-        <form th:if="${canInspect}" class="form-card" th:action="@{/admin/business/orders/{id}/inspect-failed(id=${order.id})}" method="post">
-          <fieldset th:each="item:${order.items}">
-            <legend th:text="|${item.productNameSnapshot} · dòng #${item.id}|"></legend>
-            <input type="hidden" name="itemId" th:value="${item.id}" />
-            <label>Kết luận
-              <select name="decision">
-                <option value="RESTOCK">Đủ điều kiện nhập lại kho</option>
-                <option value="REPAIR">Cần sửa / Chờ xử lý</option>
-                <option value="SCRAP">Loại khỏi hàng bán</option>
-              </select>
-            </label>
-            <label>Lý do<input name="reason" maxlength="1000" required /></label>
-          </fieldset>
-          <button>Lưu kiểm tra hàng nhận lại</button>
-        </form>
-      </details>
-      <nav th:replace="~{fragments/business :: admin-nav}"></nav>
+                <label
+                  >Lý do<input name="reason" maxlength="1000" required
+                /></label>
+              </fieldset>
+              <button>Lưu kiểm tra hàng nhận lại</button>
+            </form>
+          </details>
+        </div>
+      </div>
     </main>
     <footer th:replace="~{fragments/layout :: footer}"></footer>
   </body>

@@ -3,7 +3,7 @@
   <head
     th:replace="~{fragments/layout :: head('Thương hiệu và danh mục')}"
   ></head>
-  <body>
+  <body th:classappend="${view.admin ? 'admin-page' : ''}">
     <header th:replace="~{fragments/layout :: navbar}"></header>
     <main id="main" class="container">
       <h1>Thương hiệu / danh mục</h1>

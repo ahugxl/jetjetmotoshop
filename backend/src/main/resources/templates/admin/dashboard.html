@@ -5,30 +5,36 @@
   xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
 >
   <head th:replace="~{fragments/layout :: head('Dashboard')}"></head>
-  <body>
+  <body th:classappend="${view.admin ? 'admin-page' : ''}">
     <header th:replace="~{fragments/layout :: navbar}"></header>
     <main class="container" id="main">
       <div th:replace="~{fragments/layout :: alerts}"></div>
-      <nav class="admin-menu" aria-label="Quản trị">
-        <a th:href="@{/admin}">Dashboard</a
-        ><a th:href="@{/admin/products}">Sản phẩm</a
-        ><a th:href="@{/admin/orders}">Đơn hàng</a
-        ><a sec:authorize="hasRole('ADMIN')" th:href="@{/admin/users}"
-          >Người dùng</a
-        ><a sec:authorize="hasRole('ADMIN')" th:href="@{/admin/analytics}"
-          >Analytics hành vi</a
-        >
-        <form
-          sec:authorize="hasRole('ADMIN')"
-          th:action="@{/admin/reindex}"
-          method="post"
-        >
-          <button>Reindex VectorStore</button>
-        </form>
-      </nav>
-      <h1>Dashboard bán hàng · 7 ngày</h1>
+
+      <div class="section-head">
+        <div>
+          <h1>Tổng quan</h1>
+          <p>Hoạt động bán hàng trong 7 ngày gần đây.</p>
+        </div>
+        <a class="button primary" href="/admin/orders">Quản lý đơn hàng</a>
+      </div>
+      <div class="admin-metrics">
+        <div class="card">
+          <span>Doanh thu đã xác nhận</span
+          ><strong
+            th:text="${#numbers.formatDecimal(#aggregates.sum(stats.revenue.![amount]) ?: 0,0,'POINT',0,'COMMA')}+' ₫'"
+          ></strong
+          ><small>Đơn hoàn tất, sau khi trừ tiền hoàn.</small>
+        </div>
+        <div class="card">
+          <span>Đơn tạo trong kỳ</span
+          ><strong
+            th:text="${#aggregates.sum(stats.statuses.![count]) ?: 0}"
+          ></strong
+          ><small>Theo ngày tạo đơn.</small>
+        </div>
+      </div>
       <div class="stats">
-        <section>
+        <section class="card">
           <h2>Doanh thu theo ngày</h2>
           <table>
             <tr th:each="d:${stats.revenue}">
@@ -45,11 +51,11 @@
           </table>
           <p th:if="${#lists.isEmpty(stats.revenue)}">Chưa có doanh thu.</p>
         </section>
-        <section>
+        <section class="card">
           <h2>Đơn theo trạng thái</h2>
           <table>
             <tr th:each="s:${stats.statuses}">
-              <th th:text="${s.status}"></th>
+              <th th:text="${view.status(s.status)}"></th>
               <td>
                 <span th:text="${s.count}"></span
                 ><meter
@@ -60,8 +66,22 @@
               </td>
             </tr>
           </table>
+          <p th:if="${#lists.isEmpty(stats.statuses)}">
+            Chưa có đơn trong khoảng thời gian này.
+          </p>
         </section>
       </div>
+      <section class="card dashboard-links">
+        <h2>Thao tác cửa hàng</h2>
+        <a class="button secondary" href="/admin/business/receipts">Nhập kho</a
+        ><a class="button secondary" href="/admin/business/counter"
+          >Bán tại quầy</a
+        ><a class="button secondary" href="/admin/analytics"
+          >Xem hành vi khách hàng</a
+        ><a class="button secondary" href="/admin/business/ai-audit"
+          >Nhật ký tư vấn AI</a
+        >
+      </section>
     </main>
     <footer th:replace="~{fragments/layout :: footer}"></footer>
   </body>

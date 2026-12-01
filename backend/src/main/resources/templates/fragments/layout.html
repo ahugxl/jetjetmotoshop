@@ -11,37 +11,194 @@
     <meta name="_csrf" th:content="${_csrf.token}" />
     <meta name="_csrf_header" th:content="${_csrf.headerName}" />
     <link rel="stylesheet" th:href="@{/css/shop.css}" />
+    <link rel="stylesheet" th:href="@{/css/react-theme.css}" />
+    <link rel="stylesheet" th:href="@{/css/thymeleaf.css}" />
     <script defer th:src="@{/js/shop.js}"></script>
+    <script defer th:src="@{/js/storefront.js}"></script>
   </head>
   <body>
-    <header th:fragment="navbar">
-      <a class="skip" href="#main">Đến nội dung</a>
-      <nav class="container nav" aria-label="Điều hướng chính">
-        <a class="logo" th:href="@{/}">MOTO<span>SHOP</span></a>
-        <a th:href="@{/motorcycles}">Xe máy</a
-        ><a th:href="@{/accessories}">Phụ kiện</a
-        ><a th:href="@{/about}">Giới thiệu</a
-        ><a th:href="@{/contact}">Liên hệ</a><a th:href="@{/cart}">Giỏ hàng</a>
-        <a sec:authorize="hasRole('CUSTOMER')" th:href="@{/orders}">Đơn hàng</a
-        ><a sec:authorize="isAuthenticated()" th:href="@{/profile}">Hồ sơ</a>
-        <a sec:authorize="hasRole('CUSTOMER')" th:href="@{/account}"
-          >Tài khoản</a
-        >
-        <a sec:authorize="hasRole('ADMIN')" th:href="@{/admin/business}"
-          >Nghiệp vụ cửa hàng</a
-        >
-        <a sec:authorize="hasRole('ADMIN')" th:href="@{/admin}"
-          >Quản trị</a
-        ><a sec:authorize="isAnonymous()" th:href="@{/login}">Đăng nhập</a>
-        <form
-          sec:authorize="isAuthenticated()"
-          th:action="@{/logout}"
-          method="post"
-        >
-          <button>Đăng xuất</button>
-        </form>
-      </nav>
-    </header>
+    <th:block th:fragment="navbar">
+      <a class="skip-link" href="#main">Đến nội dung chính</a>
+      <th:block th:if="${view.admin}">
+        <aside class="admin-sidebar">
+          <a class="admin-brand" href="/admin"
+            >MOTO<span>SHOP</span><small>KHÔNG GIAN QUẢN TRỊ</small></a
+          >
+          <nav aria-label="Menu quản trị">
+            <a href="/admin">Tổng quan</a><a href="/admin/products">Sản phẩm</a
+            ><a href="/admin/references/brands">Danh mục / Thương hiệu</a
+            ><a href="/admin/orders">Đơn hàng</a
+            ><a href="/admin/business/variants">Biến thể &amp; tồn kho</a
+            ><a href="/admin/business/vehicles">Xe vật lý</a
+            ><a href="/admin/business/receipts">Nhập kho</a
+            ><a href="/admin/business/counter">Bán tại quầy</a
+            ><a href="/admin/business/promotions">Khuyến mãi</a
+            ><a href="/admin/business/reviews">Đánh giá</a
+            ><a href="/admin/business/returns">Đổi trả</a
+            ><a href="/admin/business/warranties">Bảo hành</a
+            ><a href="/admin/business/quotes">Báo giá</a
+            ><a href="/admin/business/profit">Giá vốn / lợi nhuận</a
+            ><a href="/admin/business/prices">Lịch sử giá</a
+            ><a href="/admin/users">Người dùng</a
+            ><a href="/admin/analytics">Hành vi khách hàng</a
+            ><a href="/admin/business/ai-audit">Nhật ký AI</a
+            ><a href="/admin/business/outbox">Đồng bộ dữ liệu</a
+            ><a href="/admin/business/media">Quản lý ảnh</a>
+          </nav>
+          <form th:action="@{/admin/reindex}" method="post">
+            <button
+              class="button ghost"
+              data-confirm="Cập nhật lại chỉ mục tìm kiếm AI?"
+            >
+              Cập nhật chỉ mục AI
+            </button>
+          </form>
+          <a class="admin-store" href="/">Về cửa hàng</a>
+        </aside>
+        <header class="admin-topbar">
+          <span>Quản lý rõ ràng. Đồng hành bền lâu.</span>
+          <div>
+            <a href="/profile"
+              ><span sec:authentication="name"></span> · Quản lý</a
+            >
+            <form th:action="@{/logout}" method="post">
+              <button class="button ghost">Đăng xuất</button>
+            </form>
+          </div>
+        </header>
+      </th:block>
+      <th:block th:unless="${view.admin}">
+        <div class="announcement">
+          <span>KHỞI ĐẦU CHO MỌI HÀNH TRÌNH</span
+          ><span>Xe máy &amp; phụ kiện · Đồng hành cùng bạn</span>
+        </div>
+        <header class="header">
+          <div class="container header-main">
+            <a class="logo" href="/" aria-label="MotoShop — Trang chủ"
+              ><span class="logo-icon"
+                ><svg
+                  width="27"
+                  height="27"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                >
+                  <circle cx="5" cy="17" r="4" />
+                  <circle cx="19" cy="17" r="4" />
+                  <path
+                    d="m9 17 5-10 4 10M8 8h3m3-4h3m-9 4 5 9H5l3-9"
+                  /></svg></span
+              >MOTO<span>SHOP</span><i>ĐỒNG HÀNH CÙNG BẠN</i></a
+            >
+            <form
+              class="header-search"
+              action="/search"
+              method="get"
+              role="search"
+            >
+              <svg
+                width="19"
+                height="19"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+              >
+                <circle cx="10" cy="10" r="7" />
+                <path d="m15 15 6 6" /></svg
+              ><input
+                name="q"
+                aria-label="Tìm xe máy, phụ kiện"
+                placeholder="Bạn đang tìm chiếc xe nào?"
+                maxlength="200"
+              /><button type="submit" aria-label="Tìm kiếm">⌕</button>
+            </form>
+            <div class="header-actions">
+              <a
+                sec:authorize="isAnonymous()"
+                class="account-link"
+                href="/login"
+                ><svg
+                  width="21"
+                  height="21"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                >
+                  <circle cx="12" cy="7" r="4" />
+                  <path d="M4 22v-3a8 8 0 0 1 16 0v3" /></svg
+                >Đăng nhập</a
+              ><a
+                sec:authorize="isAuthenticated()"
+                class="account-link"
+                href="/profile"
+                ><span sec:authentication="name"></span
+              ></a>
+              <form
+                sec:authorize="isAuthenticated()"
+                th:action="@{/logout}"
+                method="post"
+              >
+                <button class="icon-button" aria-label="Đăng xuất">
+                  <svg
+                    width="20"
+                    height="20"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="1.8"
+                    aria-hidden="true"
+                  >
+                    <path d="M9 3H4v18h5M9 12h13m-5-5 5 5-5 5" />
+                  </svg>
+                </button>
+              </form>
+              <button
+                type="button"
+                class="icon-button mobile-menu"
+                id="menu-toggle"
+                aria-label="Mở menu"
+                aria-controls="main-menu"
+                aria-expanded="false"
+              >
+                <svg
+                  width="22"
+                  height="22"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.8"
+                  aria-hidden="true"
+                >
+                  <path d="M3 6h18M3 12h18M3 18h18" />
+                </svg>
+              </button>
+            </div>
+          </div>
+          <nav id="main-menu" class="main-nav" aria-label="Menu chính">
+            <div class="container nav-inner">
+              <div class="nav-links">
+                <a href="/motorcycles">Xe máy</a
+                ><a href="/accessories">Phụ kiện</a
+                ><a href="/about">Về MotoShop</a><a href="/contact">Liên hệ</a
+                ><a sec:authorize="hasRole('ADMIN')" href="/admin">Quản trị</a>
+              </div>
+              <div class="shopping-nav">
+                <a href="/cart">Giỏ hàng</a
+                ><a sec:authorize="hasRole('CUSTOMER')" href="/orders"
+                  >Đơn của tôi</a
+                ><a sec:authorize="hasRole('CUSTOMER')" href="/account"
+                  >Tài khoản</a
+                >
+              </div>
+              <span class="nav-note">An tâm trên mọi cung đường</span>
+            </div>
+          </nav>
+        </header>
+      </th:block></th:block
+    >
     <div th:fragment="alerts">
       <p
         class="alert success"
@@ -56,21 +213,50 @@
         role="alert"
       ></p>
     </div>
-    <section th:fragment="cards(products)" class="grid">
-      <article class="card" th:each="p : ${products}">
-        <a th:href="@{/products/{slug}(slug=${p.slug})}"
+    <section th:fragment="cards(products)" class="grid product-grid">
+      <article class="product-card" th:each="p : ${products}">
+        <a
+          th:href="@{/products/{slug}(slug=${p.slug})}"
+          class="product-image"
+          th:classappend="${p.type.name() == 'MOTORBIKE' ? 'motorcycle-stage' : ''}"
           ><img
             loading="lazy"
+            th:class="${p.type.name() == 'MOTORBIKE' ? 'motorcycle-photo' : ''}"
             th:attr="data-fallback=${p.type.name() == 'MOTORBIKE' ? '/art/scooter.svg' : '/art/accessory.svg'}"
-            th:src="${p.thumbnailUrl}"
-            th:alt="${p.name}" />
-          <h3 th:text="${p.name}"></h3
-        ></a>
-        <p
-          class="price"
-          th:text="${#numbers.formatDecimal(p.price,0,'POINT',0,'COMMA')} + ' ₫'"
-        ></p>
-        <p th:text="${p.stockQuantity > 0 ? 'Còn hàng' : 'Hết hàng'}"></p>
+            th:src="${view.image(p.thumbnailUrl)}"
+            th:alt="${p.name}"
+          /><span
+            class="product-badge"
+            th:text="${p.type.name() == 'MOTORBIKE' ? 'Xe máy' : 'Phụ kiện'}"
+          ></span
+          ><span class="sold-out" th:if="${p.stockQuantity == 0}"
+            >Tạm hết hàng</span
+          ></a
+        >
+        <div class="product-card-body">
+          <div class="eyebrow subtle">
+            <span th:text="${p.brand.name}"></span> ·
+            <span th:text="${p.category.name}"></span>
+          </div>
+          <h3>
+            <a
+              th:href="@{/products/{slug}(slug=${p.slug})}"
+              th:text="${p.name}"
+            ></a>
+          </h3>
+          <div
+            class="product-price"
+            th:text="${p.price > 0 ? (#lists.size(p.colors)>1 ? 'Từ ' : '') + #numbers.formatDecimal(p.price,0,'POINT',0,'COMMA') + ' ₫' : 'Liên hệ báo giá'}"
+          ></div>
+          <div class="product-meta">
+            <span
+              th:text="${p.avgRating > 0 ? ''+#numbers.formatDecimal(p.avgRating,1,1)+' ('+p.reviewCount+')' : 'Mới'}"
+            ></span
+            ><span
+              th:text="${p.stockQuantity > 0 ? 'Còn hàng' : 'Hết hàng'}"
+            ></span>
+          </div>
+        </div>
       </article>
       <p th:if="${#lists.isEmpty(products)}">Chưa có sản phẩm phù hợp.</p>
     </section>
@@ -92,30 +278,84 @@
         >Trang sau</a
       >
     </nav>
-    <footer th:fragment="footer">
-      <div class="container">
-        <p><strong>MotoShop</strong> · Xe máy và phụ kiện</p>
-        <a th:href="@{/policies}">Chính sách</a> ·
-        <a th:href="@{/contact}">Liên hệ</a>
-        <section id="consent">
-          <p>Cho phép ghi nhận hành vi để cá nhân hóa gợi ý?</p>
-          <button type="button" id="consent-yes">Đồng ý</button>
-          <button type="button" id="consent-no">Tắt theo dõi</button
-          ><span id="consent-status" role="status"></span>
+    <th:block th:fragment="footer"
+      ><footer th:if="${view.admin}" class="admin-foot">
+        MotoShop · Quản lý cửa hàng · Thu và hoàn tiền mặt
+      </footer>
+      <th:block th:unless="${view.admin}"
+        ><footer class="footer">
+          <div class="container footer-grid">
+            <div>
+              <a class="footer-brand" href="/">MOTO<span>SHOP</span></a>
+              <p>
+                Chọn đúng chiếc xe.<br />Sẵn sàng cho hành trình của riêng bạn.
+              </p>
+              <p class="fine-print">
+                Thông tin sản phẩm được tổng hợp từ hãng và nhà phân phối. Liên
+                hệ cửa hàng để xác nhận giá và tình trạng hàng.
+              </p>
+            </div>
+            <div>
+              <h3>Khám phá</h3>
+              <a href="/motorcycles">Xe máy</a
+              ><a href="/accessories">Phụ kiện</a>
+            </div>
+            <div>
+              <h3>Đồng hành</h3>
+              <a href="/about">Về MotoShop</a
+              ><a href="/contact">Liên hệ cửa hàng</a
+              ><a href="/policies">Chính sách</a>
+            </div>
+            <div>
+              <h3>Ghé thăm chúng tôi</h3>
+              <p>Liên hệ để được hướng dẫn đến cửa hàng</p>
+              <p>Tư vấn xe máy và phụ kiện</p>
+              <span class="footer-pill">THIẾT KẾ CHO NHỮNG HÀNH TRÌNH</span>
+            </div>
+          </div>
+          <div class="container footer-bottom">
+            <span>© 2026 MotoShop. Đồng hành cùng bạn.</span
+            ><span>VIỆT NAM / TIẾNG VIỆT</span>
+          </div>
+        </footer>
+        <section id="consent" class="cookie-banner">
+          <div>
+            <strong>Trải nghiệm theo cách của bạn</strong>
+            <p>
+              Cho phép lưu hành vi xem hàng để gợi ý phù hợp hơn. Bạn vẫn xem
+              hàng bình thường khi từ chối.
+            </p>
+            <span id="consent-status" role="status"></span>
+          </div>
+          <button type="button" id="consent-no" class="button secondary">
+            Từ chối</button
+          ><button type="button" id="consent-yes" class="button primary">
+            Đồng ý
+          </button>
         </section>
-        <details id="chat">
-          <summary>Tư vấn MotoShop</summary>
-          <div id="chat-history"></div>
-          <div id="chat-output" aria-live="polite"></div>
-          <form id="chat-form">
-            <label for="chat-message">Câu hỏi</label
-            ><input id="chat-message" maxlength="1000" required /><button>
-              Gửi</button
-            ><button type="button" id="chat-new">Cuộc trò chuyện mới</button>
-          </form>
-          <p id="chat-status" role="status"></p>
-        </details>
-      </div>
-    </footer>
+        <details id="chat" class="chat-widget">
+          <summary>Tư vấn</summary>
+          <section class="chat-window">
+            <div class="chat-heading">
+              <strong>MotoShop · Tư vấn hành trình</strong
+              ><button type="button" id="chat-new" class="button ghost">
+                Cuộc trò chuyện mới
+              </button>
+            </div>
+            <div id="chat-history"></div>
+            <div id="chat-output" aria-live="polite"></div>
+            <form id="chat-form">
+              <label class="sr-only" for="chat-message">Câu hỏi</label
+              ><input
+                id="chat-message"
+                placeholder="Bạn đang tìm chiếc xe nào?"
+                maxlength="1000"
+                required
+              /><button>Gửi</button>
+            </form>
+            <p id="chat-status" role="status"></p>
+          </section>
+        </details> </th:block
+    ></th:block>
   </body>
 </html>

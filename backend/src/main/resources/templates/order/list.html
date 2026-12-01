@@ -5,7 +5,7 @@
   xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
 >
   <head th:replace="~{fragments/layout :: head('Đơn hàng')}"></head>
-  <body>
+  <body th:classappend="${view.admin ? 'admin-page' : ''}">
     <header th:replace="~{fragments/layout :: navbar}"></header>
     <main class="container" id="main">
       <div th:replace="~{fragments/layout :: alerts}"></div>
@@ -24,8 +24,14 @@
               <td>
                 <a th:href="@{/orders/{id}(id=${o.id})}" th:text="${o.id}"></a>
               </td>
-              <td th:text="${o.status}"></td>
-              <td th:text="${o.totalAmount}"></td>
+              <td
+                class="status-badge"
+                th:attr="data-status=${o.status}"
+                th:text="${view.status(o.status)}"
+              ></td>
+              <td
+                th:text="${#numbers.formatDecimal(o.totalAmount,0,'POINT',0,'COMMA')} + ' ₫'"
+              ></td>
             </tr>
           </tbody>
         </table>

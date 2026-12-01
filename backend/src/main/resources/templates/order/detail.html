@@ -5,12 +5,15 @@
   xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
 >
   <head th:replace="~{fragments/layout :: head('Chi tiết đơn hàng')}"></head>
-  <body>
+  <body th:classappend="${view.admin ? 'admin-page' : ''}">
     <header th:replace="~{fragments/layout :: navbar}"></header>
     <main class="container" id="main">
       <div th:replace="~{fragments/layout :: alerts}"></div>
       <h1 th:text="|Đơn hàng #${order.id}|"></h1>
-      <p th:text="|Trạng thái: ${order.status} · ${order.paymentMethod}|"></p>
+      <p
+        class="status-badge"
+        th:text="${view.status(order.status)} + ' · Tiền mặt'"
+      ></p>
       <p
         th:text="|${order.customerName} · ${order.phone} · ${order.address}|"
       ></p>
@@ -31,14 +34,21 @@
               th:text="|${i.variantName ?: ''} · ${i.colorName ?: ''} · ${i.size ?: ''}|"
             ></td>
             <td th:text="${i.quantity}"></td>
-            <td th:text="${i.subtotal}"></td>
+            <td
+              th:text="${#numbers.formatDecimal(i.subtotal,0,'POINT',0,'COMMA')} + ' ₫'"
+            ></td>
           </tr>
         </tbody>
       </table>
       <p
         th:text="|Tổng tiền: ${order.totalAmount} ₫ · Cọc: ${order.depositAmount} ₫|"
       ></p>
-      <form th:action="@{/orders/{id}/cancel(id=${order.id})}" method="post">
+      <form
+        th:if="${order.status == 'NEW'}"
+        data-confirm="Bạn muốn hủy đơn hàng này?"
+        th:action="@{/orders/{id}/cancel(id=${order.id})}"
+        method="post"
+      >
         <button>Hủy đơn</button>
       </form>
       <a th:href="@{/account/orders/{id}/documents(id=${order.id})}"

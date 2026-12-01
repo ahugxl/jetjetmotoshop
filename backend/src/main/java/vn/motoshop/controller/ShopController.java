@@ -27,7 +27,7 @@ public class ShopController {
   public String home(Model model) {
     model.addAttribute(
         "products",
-        productFacade.list(null, null, null, null, null, null, 0, 8, "newest", false).content());
+        productFacade.list(ProductType.MOTORBIKE, null, null, null, null, null, 0, 4, "newest", false).content());
     return "shop/home";
   }
 
@@ -124,7 +124,13 @@ public class ShopController {
     if (selectedVariant != null && selectedVariant.colorCode() != null)
       for (ProductColor productColor : product.colors())
         if (selectedVariant.colorCode().equals(productColor.code())) color = productColor;
-    model.addAttribute("variants", variants);
+    List<StoreBusinessService.VariantView> colorVariants = new ArrayList<>();
+    for (StoreBusinessService.VariantView variant : variants) {
+      if (color == null || Objects.equals(color.code(), variant.colorCode())) colorVariants.add(variant);
+    }
+    model.addAttribute("variants", colorVariants);
+    model.addAttribute("pickupOnly", product.type() == ProductType.MOTORBIKE);
+
     model.addAttribute("selectedVariant", selectedVariant);
     model.addAttribute(
         "selectedPrice", selectedVariant == null ? product.price() : selectedVariant.price());
