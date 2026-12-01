@@ -1,0 +1,17 @@
+<!doctype html>
+<html
+  lang="vi"
+  xmlns:th="http://www.thymeleaf.org"
+  xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
+>
+  <head th:replace="~{fragments/layout :: head('Không tìm thấy')}"></head>
+  <body>
+    <header th:replace="~{fragments/layout :: navbar}"></header>
+    <main class="container" id="main">
+      <div th:replace="~{fragments/layout :: alerts}"></div>
+      <h1>404 - Không tìm thấy trang</h1>
+      <a th:href="@{/}">Về trang chủ</a>
+    </main>
+    <footer th:replace="~{fragments/layout :: footer}"></footer>
+  </body>
+</html>

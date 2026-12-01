@@ -1,0 +1,178 @@
+<!doctype html>
+<html
+  lang="vi"
+  xmlns:th="http://www.thymeleaf.org"
+  xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
+>
+  <head th:replace="~{fragments/layout :: head('Tài khoản & dịch vụ')}"></head>
+  <body>
+    <header th:replace="~{fragments/layout :: navbar}"></header>
+    <main class="container" id="main">
+      <div th:replace="~{fragments/layout :: alerts}"></div>
+      <h1>Tài khoản & dịch vụ</h1>
+      <nav th:replace="~{fragments/business :: customer-nav}"></nav>
+      <section th:if="${resource=='addresses'}">
+        <h2>Địa chỉ nhận hàng</h2>
+        <article th:each="address:${addresses}" class="card">
+          <p th:text="|${address.receiverName} · ${address.receiverPhone}|"></p>
+          <p th:text="${address.fullAddress}"></p>
+          <strong th:if="${address.defaultAddress}">Mặc định</strong>
+          <form
+            th:action="@{/account/addresses/{id}/delete(id=${address.id})}"
+            method="post"
+          >
+            <button>Xóa địa chỉ</button>
+          </form>
+          <details>
+            <summary>Sửa địa chỉ</summary>
+            <form th:action="@{/account/addresses}" method="post">
+              <input type="hidden" name="id" th:value="${address.id}" /><label
+                >Người nhận<input
+                  name="receiverName"
+                  th:value="${address.receiverName}"
+                  required /></label
+              ><label
+                >Điện thoại<input
+                  name="receiverPhone"
+                  th:value="${address.receiverPhone}"
+                  required /></label
+              ><label
+                >Địa chỉ<input
+                  name="fullAddress"
+                  th:value="${address.fullAddress}"
+                  required /></label
+              ><label
+                ><input
+                  type="checkbox"
+                  name="defaultAddress"
+                  value="true"
+                  th:checked="${address.defaultAddress}"
+                />Đặt mặc định</label
+              ><button>Lưu</button>
+            </form>
+          </details>
+        </article>
+        <form class="form-card" th:action="@{/account/addresses}" method="post">
+          <h3>Thêm địa chỉ</h3>
+          <label
+            >Người nhận<input
+              name="receiverName"
+              required
+              maxlength="150" /></label
+          ><label>Điện thoại<input name="receiverPhone" required /></label
+          ><label
+            >Địa chỉ<textarea
+              name="fullAddress"
+              required
+              maxlength="255"
+            ></textarea></label
+          ><label
+            ><input type="checkbox" name="defaultAddress" value="true" />Đặt mặc
+            định</label
+          ><button>Lưu địa chỉ</button>
+        </form>
+      </section>
+      <section th:if="${resource=='wishlist'}">
+        <h2>Sản phẩm yêu thích</h2>
+        <p th:if="${#lists.isEmpty(wishlist)}">Chưa có sản phẩm yêu thích.</p>
+        <article class="card" th:each="item:${wishlist}">
+          <a
+            th:href="@{/products/{id}(id=${item.productId},variantId=${item.variantId})}"
+            th:text="|Xem sản phẩm #${item.productId}|"
+          ></a>
+          <form
+            th:action="@{/account/wishlist/{id}/delete(id=${item.id})}"
+            method="post"
+          >
+            <button>Bỏ yêu thích</button>
+          </form>
+        </article>
+      </section>
+      <section th:if="${resource=='reviews'}">
+        <h2>Đánh giá của tôi</h2>
+        <article class="card" th:each="review:${reviews}">
+          <p th:text="${review.content}"></p>
+          <div class="review-images" th:if="${review.images != null}">
+            <img
+              th:each="photo:${review.images}"
+              th:src="${photo}"
+              alt="Ảnh đánh giá của tôi"
+              loading="lazy"
+              width="96"
+              height="96"
+            />
+          </div>
+          <form
+            th:action="@{/account/reviews/{id}/edit(id=${review.id})}"
+            method="post"
+            enctype="multipart/form-data"
+          >
+            <label
+              >Số sao<input
+                type="number"
+                name="rating"
+                min="1"
+                max="5"
+                th:value="${review.rating}"
+                required /></label
+            ><label
+              >Nội dung<textarea
+                name="content"
+                th:text="${review.content}"
+                required
+              ></textarea></label
+            ><label
+              >Thêm ảnh (tối đa 5 ảnh PNG/JPEG)<input
+                name="files"
+                type="file"
+                accept="image/png,image/jpeg"
+                multiple
+            /></label>
+            <button>Cập nhật</button>
+          </form>
+          <form
+            th:action="@{/account/reviews/{id}/delete(id=${review.id})}"
+            method="post"
+          >
+            <button>Xóa đánh giá</button>
+          </form>
+        </article>
+      </section>
+      <section th:if="${resource=='chat-orders'}">
+        <h2>Báo giá đang chờ xác nhận</h2>
+        <p th:if="${#lists.isEmpty(drafts)}">Chưa có báo giá đang chờ.</p>
+        <article class="card" th:each="draft:${drafts}">
+          <p th:text="|Hết hạn: ${draft.expiresAt}|"></p>
+          <ul>
+            <li
+              th:each="item:${draft.quote.items}"
+              th:text="|${item.name} · ${item.color ?: ''} · ${item.size ?: ''} × ${item.quantity}: ${item.unitPrice} ₫|"
+            ></li>
+          </ul>
+          <a th:href="@{/account/chat-orders/{id}(id=${draft.id})}"
+            >Xem và xác nhận</a
+          >
+        </article>
+      </section>
+      <div
+        th:if="${rows!=null}"
+        th:replace="~{fragments/business :: rows(${rows})}"
+      ></div>
+      
+      
+      
+      <section th:if="${resource=='quotes'}">
+        <article th:each="row:${rows}">
+          <form
+            th:action="@{/account/quotes/{id}/prepare(id=${row.id})}"
+            method="post"
+          >
+            <button th:text="|Xem và xác nhận báo giá #${row.id}|"></button>
+          </form>
+        </article>
+      </section>
+      
+    </main>
+    <footer th:replace="~{fragments/layout :: footer}"></footer>
+  </body>
+</html>

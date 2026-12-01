@@ -1,0 +1,39 @@
+<!doctype html>
+<html
+  lang="vi"
+  xmlns:th="http://www.thymeleaf.org"
+  xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
+>
+  <head th:replace="~{fragments/layout :: head('Đăng nhập')}"></head>
+  <body>
+    <header th:replace="~{fragments/layout :: navbar}"></header>
+    <main class="container" id="main">
+      <div th:replace="~{fragments/layout :: alerts}"></div>
+      <section class="form-card">
+        <h1>Đăng nhập</h1>
+        <p th:if="${param.error}" class="error" role="alert">
+          Sai thông tin đăng nhập hoặc tài khoản bị khóa.
+        </p>
+        <p th:if="${param.logout}">Bạn đã đăng xuất.</p>
+        <form th:action="@{/login}" method="post">
+          <label
+            >Tên đăng nhập<input
+              name="username"
+              autocomplete="username"
+              required
+              maxlength="50" /></label
+          ><label
+            >Mật khẩu<input
+              type="password"
+              name="password"
+              autocomplete="current-password"
+              required
+              maxlength="72" /></label
+          ><button>Đăng nhập</button>
+        </form>
+        <a th:href="@{/register}">Tạo tài khoản</a>
+      </section>
+    </main>
+    <footer th:replace="~{fragments/layout :: footer}"></footer>
+  </body>
+</html>

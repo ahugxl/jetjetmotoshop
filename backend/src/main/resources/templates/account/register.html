@@ -1,0 +1,40 @@
+<!doctype html>
+<html
+  lang="vi"
+  xmlns:th="http://www.thymeleaf.org"
+  xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
+>
+  <head th:replace="~{fragments/layout :: head('Đăng ký')}"></head>
+  <body>
+    <header th:replace="~{fragments/layout :: navbar}"></header>
+    <main class="container" id="main">
+      <div th:replace="~{fragments/layout :: alerts}"></div>
+      <section class="form-card">
+        <h1>Đăng ký</h1>
+        <form th:action="@{/register}" th:object="${form}" method="post">
+          <div th:if="${#fields.hasAnyErrors()}" class="error" role="alert">
+            <p th:each="e:${#fields.allErrors()}" th:text="${e}"></p>
+          </div>
+          <label
+            >Tên đăng nhập<input
+              type="text"
+              th:field="*{username}"
+              required /></label
+          ><label
+            >Email<input type="email" th:field="*{email}" required /></label
+          ><label
+            >Mật khẩu<input
+              type="password"
+              th:field="*{password}"
+              required /></label
+          ><label
+            >Họ tên<input type="text" th:field="*{fullName}" required /></label
+          ><label>Điện thoại<input type="tel" th:field="*{phone}" /></label
+          ><label>Địa chỉ<input type="text" th:field="*{address}" /></label
+          ><button>Lưu</button>
+        </form>
+      </section>
+    </main>
+    <footer th:replace="~{fragments/layout :: footer}"></footer>
+  </body>
+</html>
