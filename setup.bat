@@ -28,7 +28,7 @@ if not exist .env (
         echo DATABASE_MODE=docker
         echo COMPOSE_PROJECT_NAME=motoshop-thymeleaf-local
         echo SERVER_PORT=8080
-        echo VECTOR_ENABLED=false
+        echo VECTOR_ENABLED=true
         echo VECTOR_INDEX_ON_STARTUP=false
         echo STARTER_SEED=true
         echo CLOUDINARY_CLOUD_NAME=your_cloudinary_cloud_name
@@ -37,7 +37,7 @@ if not exist .env (
         echo CLOUDINARY_FOLDER=jetjetmotoshop
         echo PUBLIC_MEDIA_MAP=../data/starter/media-urls.json
         echo APP_PUBLIC_URL=http://127.0.0.1:8080
-        echo SPRING_PROFILES_ACTIVE=local,starter
+        echo SPRING_PROFILES_ACTIVE=local,starter,gemini
         echo STARTER_ADMIN_PASSWORD=29fc6e6821543c44185e9641
         echo STARTER_CUSTOMER_PASSWORD=bb9e2ec9dc134341666a1ef7
     ) > .env
@@ -57,9 +57,9 @@ echo Trang thai cac container hien tai:
 echo ==========================================
 docker compose ps
 echo.
-echo Database da khoi dong. Hay chay backend voi profile local,starter.
+echo Database da khoi dong. Hay chay backend voi profile local,starter,gemini.
 echo Ten dang nhap quan tri: admin. Mat khau: STARTER_ADMIN_PASSWORD trong .env.
-echo Bat chat AI: dien GEMINI_API_KEY that va doi CHAT_PROVIDER=google-genai trong .env.
+echo Bat chat AI: dien GEMINI_API_KEY that trong .env; CHAT_PROVIDER da dat google-genai.
 echo Sau do khoi dong lai backend. Khong can bat VectorStore chi de chat.
 
 echo.

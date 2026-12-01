@@ -48,9 +48,17 @@
           <form th:action="@{/admin/reindex}" method="post">
             <button
               class="button ghost"
-              data-confirm="Cập nhật lại chỉ mục tìm kiếm AI?"
+              data-confirm="Chạy lại toàn bộ chỉ mục tìm kiếm AI?"
             >
-              Cập nhật chỉ mục AI
+              Chạy lại toàn bộ chỉ mục
+            </button>
+          </form>
+          <form th:action="@{/admin/reindex(onlyMissing=true)}" method="post">
+            <button
+              class="button ghost"
+              data-confirm="Bổ sung các sản phẩm chưa có trong chỉ mục AI?"
+            >
+              Bổ sung chỉ mục còn thiếu
             </button>
           </form>
           <a class="admin-store" href="/">Về cửa hàng</a>

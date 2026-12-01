@@ -25,6 +25,8 @@ import vn.motoshop.security.ShopPrincipal;
 
 @Service
 public class ChatService {
+  private static final org.slf4j.Logger log =
+      org.slf4j.LoggerFactory.getLogger(ChatService.class);
   private final ObjectProvider<ChatModel> models;
   private final ObjectProvider<VectorStore> vectors;
   private final ChatMemoryMongoRepository repository;
@@ -95,6 +97,7 @@ public class ChatService {
     } else {
       org.springframework.ai.chat.model.ChatModel model = models.getIfAvailable();
       if (model == null) {
+        log.warn("ChatModel chưa được cấu hình; dùng câu trả lời dự phòng từ danh mục");
         generated = Flux.just(fallback(message, turn));
       } else {
         org.springframework.ai.chat.memory.MessageWindowChatMemory memory =
@@ -129,10 +132,21 @@ public class ChatService {
             request.stream()
                 .content()
                 .onErrorResume(
-                    ex ->
-                        turn.calls.get() >= maxTools
-                            ? Flux.error(ex)
-                            : Flux.just(fallback(message, turn)));
+                    ex -> {
+                      if (turn.calls.get() >= maxTools) return Flux.error(ex);
+                      Throwable cause = ex;
+                      while (cause.getCause() != null && cause.getCause() != cause)
+                        cause = cause.getCause();
+                      if (cause instanceof com.google.genai.errors.ApiException providerError)
+                        log.warn(
+                            "Gemini chat lỗi mã {}; dùng câu trả lời dự phòng từ danh mục",
+                            providerError.code());
+                      else
+                        log.warn(
+                            "ChatModel lỗi loại {}; dùng câu trả lời dự phòng từ danh mục",
+                            cause.getClass().getSimpleName());
+                      return Flux.just(fallback(message, turn));
+                    });
       }
     }
     StringBuilder output = new StringBuilder();

@@ -147,8 +147,11 @@ public class AdminPageController {
 
   @PostMapping("/reindex")
   @PreAuthorize("hasRole('ADMIN')")
-  public String reindex(RedirectAttributes ra) {
-    ra.addFlashAttribute("message", "Kết quả reindex: " + indexingService.reindex());
+  public String reindex(
+      @RequestParam(defaultValue = "false") boolean onlyMissing, RedirectAttributes ra) {
+    String action = onlyMissing ? "bổ sung chỉ mục còn thiếu" : "chạy lại toàn bộ chỉ mục";
+    ra.addFlashAttribute(
+        "message", "Kết quả " + action + ": " + indexingService.reindex(onlyMissing));
     return "redirect:/admin";
   }
 }
