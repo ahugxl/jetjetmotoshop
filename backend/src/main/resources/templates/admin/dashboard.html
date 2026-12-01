@@ -1,0 +1,68 @@
+<!doctype html>
+<html
+  lang="vi"
+  xmlns:th="http://www.thymeleaf.org"
+  xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
+>
+  <head th:replace="~{fragments/layout :: head('Dashboard')}"></head>
+  <body>
+    <header th:replace="~{fragments/layout :: navbar}"></header>
+    <main class="container" id="main">
+      <div th:replace="~{fragments/layout :: alerts}"></div>
+      <nav class="admin-menu" aria-label="Quản trị">
+        <a th:href="@{/admin}">Dashboard</a
+        ><a th:href="@{/admin/products}">Sản phẩm</a
+        ><a th:href="@{/admin/orders}">Đơn hàng</a
+        ><a sec:authorize="hasRole('ADMIN')" th:href="@{/admin/users}"
+          >Người dùng</a
+        ><a sec:authorize="hasRole('ADMIN')" th:href="@{/admin/analytics}"
+          >Analytics hành vi</a
+        >
+        <form
+          sec:authorize="hasRole('ADMIN')"
+          th:action="@{/admin/reindex}"
+          method="post"
+        >
+          <button>Reindex VectorStore</button>
+        </form>
+      </nav>
+      <h1>Dashboard bán hàng · 7 ngày</h1>
+      <div class="stats">
+        <section>
+          <h2>Doanh thu theo ngày</h2>
+          <table>
+            <tr th:each="d:${stats.revenue}">
+              <th th:text="${d.day}"></th>
+              <td>
+                <span th:text="|${d.amount} ₫|"></span
+                ><meter
+                  min="0"
+                  th:max="${#aggregates.sum(stats.revenue.![amount]) > 0 ? #aggregates.sum(stats.revenue.![amount]) : 1}"
+                  th:value="${d.amount}"
+                ></meter>
+              </td>
+            </tr>
+          </table>
+          <p th:if="${#lists.isEmpty(stats.revenue)}">Chưa có doanh thu.</p>
+        </section>
+        <section>
+          <h2>Đơn theo trạng thái</h2>
+          <table>
+            <tr th:each="s:${stats.statuses}">
+              <th th:text="${s.status}"></th>
+              <td>
+                <span th:text="${s.count}"></span
+                ><meter
+                  min="0"
+                  th:max="${#aggregates.sum(stats.statuses.![count]) > 0 ? #aggregates.sum(stats.statuses.![count]) : 1}"
+                  th:value="${s.count}"
+                ></meter>
+              </td>
+            </tr>
+          </table>
+        </section>
+      </div>
+    </main>
+    <footer th:replace="~{fragments/layout :: footer}"></footer>
+  </body>
+</html>
