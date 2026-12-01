@@ -1,0 +1,129 @@
+<!doctype html>
+<html
+  lang="vi"
+  xmlns:th="http://www.thymeleaf.org"
+  xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
+>
+  <head th:replace="~{fragments/layout :: head('Sửa sản phẩm')}"></head>
+  <body>
+    <header th:replace="~{fragments/layout :: navbar}"></header>
+    <main class="container" id="main">
+      <div th:replace="~{fragments/layout :: alerts}"></div>
+      <nav class="admin-menu" aria-label="Quản trị">
+        <a th:href="@{/admin}">Dashboard</a
+        ><a th:href="@{/admin/products}">Sản phẩm</a
+        ><a th:href="@{/admin/orders}">Đơn hàng</a
+        ><a sec:authorize="hasRole('ADMIN')" th:href="@{/admin/users}"
+          >Người dùng</a
+        ><a sec:authorize="hasRole('ADMIN')" th:href="@{/admin/analytics}"
+          >Analytics hành vi</a
+        >
+        <form
+          sec:authorize="hasRole('ADMIN')"
+          th:action="@{/admin/reindex}"
+          method="post"
+        >
+          <button>Reindex VectorStore</button>
+        </form>
+      </nav>
+      <h1>Thông tin sản phẩm</h1>
+      <form
+        th:action="@{/admin/products/save}"
+        th:object="${form}"
+        method="post"
+      >
+        <div class="error" th:if="${#fields.hasAnyErrors()}" role="alert">
+          <p th:each="e:${#fields.allErrors()}" th:text="${e}"></p>
+        </div>
+        <input type="hidden" th:field="*{id}" /><input
+          type="hidden"
+          th:field="*{version}"
+        />
+        <div class="detail">
+          <fieldset>
+            <legend>SQL · Thông tin lõi</legend>
+            <label>SKU<input type="text" th:field="*{sku}" /></label
+            ><label>Tên sản phẩm<input type="text" th:field="*{name}" /></label
+            ><label>Slug<input type="text" th:field="*{slug}" /></label
+            ><label
+              >Giá<input
+                type="number"
+                th:field="*{price}"
+                step="0.01"
+                min="0" /></label
+            ><label
+              >Tồn kho (chỉ nhập khi sản phẩm không có màu)<input
+                type="number"
+                th:field="*{stockQuantity}"
+                min="0" /></label
+            ><label
+              >URL ảnh đại diện<input
+                type="text"
+                th:field="*{thumbnailUrl}" /></label
+            ><label
+              >Loại<select th:field="*{type}">
+                <option value="MOTORBIKE">Xe máy</option>
+                <option value="ACCESSORY">Phụ kiện</option>
+              </select></label
+            ><label
+              >Hãng<select th:field="*{brandId}">
+                <option value="">Chọn hãng</option>
+                <option
+                  th:each="b:${brands}"
+                  th:value="${b.id}"
+                  th:text="${b.name}"
+                ></option></select></label
+            ><label
+              >Danh mục<select th:field="*{categoryId}">
+                <option value="">Chọn danh mục</option>
+                <option
+                  th:each="c:${categories}"
+                  th:value="${c.id}"
+                  th:text="${c.name}"
+                ></option></select
+            ></label>
+          </fieldset>
+          <fieldset>
+            <legend>MongoDB · Thông số mở rộng theo loại</legend>
+            <label>Mô tả<textarea th:field="*{description}"></textarea></label
+            ><label
+              >Thông số: mỗi dòng tenThuocTinh=giá trị, ví dụ engineCc=150 hoặc
+              size=M<textarea th:field="*{specs}"></textarea></label
+            ><label
+              >Màu: mỗi dòng Tên|mã ổn định|#hex|URL ảnh|URL thư viện cách nhau
+              dấu phẩy|Số lượng tồn kho<textarea
+                th:field="*{colors}"
+              ></textarea></label
+            ><label
+              >Tính năng: mỗi dòng một mục<textarea
+                th:field="*{features}"
+              ></textarea></label
+            ><label
+              >Thư viện ảnh: mỗi dòng một URL<textarea
+                th:field="*{gallery}"
+              ></textarea></label
+            ><label
+              >ID xe tương thích: mỗi dòng một ID<textarea
+                th:field="*{compatibleModels}"
+              ></textarea></label
+            ><label
+              >Nhãn: mỗi dòng một nhãn<textarea
+                th:field="*{tags}"
+              ></textarea></label
+            ><label>SEO title<input th:field="*{seoTitle}" /></label
+            ><label
+              >SEO description<textarea th:field="*{seoDescription}"></textarea>
+            </label>
+            <p>
+              Với sản phẩm có màu, tổng tồn kho được tính từ số lượng từng màu.
+              Ví dụ: Đỏ|red|#cc2222|/red.svg||5.
+            </p>
+            <p>Giữ nguyên mã màu sau khi đã có khách đặt hàng.</p>
+          </fieldset>
+        </div>
+        <button>Lưu sản phẩm</button>
+      </form>
+    </main>
+    <footer th:replace="~{fragments/layout :: footer}"></footer>
+  </body>
+</html>

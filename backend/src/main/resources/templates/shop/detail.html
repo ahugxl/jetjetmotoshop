@@ -1,0 +1,195 @@
+<!doctype html>
+<html
+  lang="vi"
+  xmlns:th="http://www.thymeleaf.org"
+  xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
+>
+  <head th:replace="~{fragments/layout :: head('Chi tiết sản phẩm')}"></head>
+  <body>
+    <header th:replace="~{fragments/layout :: navbar}"></header>
+    <main class="container" id="main">
+      <div th:replace="~{fragments/layout :: alerts}"></div>
+      <article
+        id="product"
+        th:attr="data-product-id=${product.id},data-color-code=${selectedColor != null ? selectedColor.code : ''}"
+      >
+        <div class="detail">
+          <section>
+            <img
+              id="main-image"
+              class="main-image"
+              th:attr="data-fallback=${product.type.name() == 'MOTORBIKE' ? '/art/scooter.svg' : '/art/accessory.svg'}"
+              th:src="${mainImage}"
+              th:alt="${product.name}"
+            />
+            <div class="thumbnails">
+              <button
+                type="button"
+                th:each="image:${gallery}"
+                th:attr="data-image=${image}"
+              >
+                <img th:src="${image}" th:alt="${product.name}" />
+              </button>
+            </div>
+          </section>
+          <section>
+            <p th:text="${product.brand.name}"></p>
+            <h1 th:text="${product.name}"></h1>
+            <p
+              class="price"
+              th:text="${#numbers.formatDecimal(selectedPrice,0,'POINT',0,'COMMA')} + ' ₫'"
+            ></p>
+            <p th:text="|Tồn kho: ${selectedStock}|"></p>
+            <fieldset th:unless="${#lists.isEmpty(product.colors)}">
+              <legend>Màu sắc</legend>
+              <form
+                th:action="@{/products/{slug}(slug=${product.slug})}"
+                method="get"
+                class="colors"
+              >
+                <button
+                  th:each="c:${product.colors}"
+                  type="submit"
+                  name="mau"
+                  th:value="${c.code}"
+                  th:attr="aria-pressed=${selectedColor != null and selectedColor.code == c.code}"
+                >
+                  <span
+                    class="swatch"
+                    th:style="${c.hex != null ? 'background-color:'+c.hex : ''}"
+                  ></span
+                  ><span
+                    th:text="|${c.name} (${c.stockQuantity == null ? 0 : c.stockQuantity})|"
+                  ></span>
+                </button>
+              </form>
+            </fieldset>
+            <form
+              th:unless="${#lists.isEmpty(variants)}"
+              th:action="@{/products/{slug}(slug=${product.slug})}"
+              method="get"
+            >
+              <label
+                >Phiên bản / kích cỡ<select name="variantId">
+                  <option
+                    th:each="variant:${variants}"
+                    th:value="${variant.id}"
+                    th:selected="${selectedVariant!=null and variant.id==selectedVariant.id}"
+                    th:text="|${variant.name} · ${variant.colorName ?: ''} · ${variant.size ?: ''} · ${variant.price>0 ? variant.price+' ₫' : 'Liên hệ'} · còn ${variant.stockQuantity}|"
+                  ></option></select></label
+              ><button>Xem phiên bản</button>
+            </form>
+            <form th:action="@{/cart/add}" method="post">
+              <input
+                th:if="${selectedVariant!=null}"
+                type="hidden"
+                name="variantId"
+                th:value="${selectedVariant.id}"
+              /><input
+                type="hidden"
+                name="productId"
+                th:value="${product.id}"
+              /><input
+                type="hidden"
+                name="colorCode"
+                th:if="${selectedColor != null}"
+                th:value="${selectedColor.code}"
+              /><label
+                >Số lượng<input
+                  name="quantity"
+                  type="number"
+                  min="1"
+                  th:max="${selectedStock > 0 ? T(java.lang.Math).min(99, selectedStock) : 1}"
+                  value="1"
+                  required /></label
+              ><button th:disabled="${selectedStock < 1 or selectedPrice <= 0}">
+                Thêm vào giỏ / đặt cọc
+              </button>
+            </form>
+            <p>Chọn loại đơn đặt cọc xe ở bước thanh toán.</p>
+          </section>
+        </div>
+        <h2>Thông tin sản phẩm</h2>
+        <p class="pre-wrap" th:text="${product.description}"></p>
+        <table>
+          <tbody>
+            <tr th:each="s:${product.specs}">
+              <th th:text="${s.key}"></th>
+              <td th:text="${s.value}"></td>
+            </tr>
+          </tbody>
+        </table>
+        <ul>
+          <li th:each="f:${product.features}" th:text="${f}"></li>
+        </ul>
+        <section
+          data-recommendations="product"
+          th:attr="data-product-id=${product.id}"
+        >
+          <h2>Gợi ý cho bạn</h2>
+          <div class="grid reco-results"></div>
+          <p class="reco-status" role="status"></p>
+        </section>
+        <h2>Đánh giá</h2>
+        <article class="card" th:each="r:${reviews}">
+          <strong th:text="|${r.rating}/5 · ${r.author}|"></strong>
+          <p th:text="${r.content}"></p>
+          <div class="review-images" th:if="${r.images != null}">
+            <img
+              th:each="photo:${r.images}"
+              th:src="${photo}"
+              alt="Ảnh khách hàng đánh giá"
+              loading="lazy"
+              width="96"
+              height="96"
+            />
+          </div>
+        </article>
+        <p th:if="${#lists.isEmpty(reviews)}">Chưa có đánh giá.</p>
+        <form
+          sec:authorize="hasRole('CUSTOMER')"
+          th:action="@{/products/{id}/reviews(id=${product.id})}"
+          method="post"
+          enctype="multipart/form-data"
+        >
+          <label
+            >Điểm<input
+              name="rating"
+              type="number"
+              min="1"
+              max="5"
+              value="5"
+              required /></label
+          ><label
+            >Nội dung<textarea
+              name="content"
+              maxlength="2000"
+              required
+            ></textarea></label
+          ><label
+            >Ảnh đánh giá (tối đa 5 ảnh PNG/JPEG, mỗi ảnh 8 MB)<input
+              name="files"
+              type="file"
+              accept="image/png,image/jpeg"
+              multiple
+          /></label>
+          <button>Gửi đánh giá</button>
+          <p>Chỉ khách đã mua sản phẩm được đánh giá.</p>
+        </form>
+      </article>
+      <form
+        sec:authorize="hasRole('CUSTOMER')"
+        th:action="@{/account/wishlist}"
+        method="post"
+      >
+        <input type="hidden" name="productId" th:value="${product.id}" /><input
+          th:if="${selectedVariant!=null}"
+          type="hidden"
+          name="variantId"
+          th:value="${selectedVariant.id}"
+        /><button>Lưu yêu thích</button>
+      </form>
+    </main>
+    <footer th:replace="~{fragments/layout :: footer}"></footer>
+  </body>
+</html>

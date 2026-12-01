@@ -1,0 +1,69 @@
+<!doctype html>
+<html
+  lang="vi"
+  xmlns:th="http://www.thymeleaf.org"
+  xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
+>
+  <head th:replace="~{fragments/layout :: head('Quản lý sản phẩm')}"></head>
+  <body>
+    <header th:replace="~{fragments/layout :: navbar}"></header>
+    <main class="container" id="main">
+      <div th:replace="~{fragments/layout :: alerts}"></div>
+      <nav class="admin-menu" aria-label="Quản trị">
+        <a th:href="@{/admin}">Dashboard</a
+        ><a th:href="@{/admin/products}">Sản phẩm</a
+        ><a th:href="@{/admin/orders}">Đơn hàng</a
+        ><a sec:authorize="hasRole('ADMIN')" th:href="@{/admin/users}"
+          >Người dùng</a
+        ><a sec:authorize="hasRole('ADMIN')" th:href="@{/admin/analytics}"
+          >Analytics hành vi</a
+        >
+        <form
+          sec:authorize="hasRole('ADMIN')"
+          th:action="@{/admin/reindex}"
+          method="post"
+        >
+          <button>Reindex VectorStore</button>
+        </form>
+      </nav>
+      <h1>Sản phẩm</h1>
+      <a class="btn" th:href="@{/admin/products/new}">Thêm sản phẩm</a>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>SKU</th>
+              <th>Tên</th>
+              <th>Giá</th>
+              <th>Kho</th>
+              <th>Trạng thái</th>
+              <th>Thao tác</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr th:each="p:${result.content}">
+              <td th:text="${p.sku}"></td>
+              <td th:text="${p.name}"></td>
+              <td th:text="${p.price}"></td>
+              <td th:text="${p.stockQuantity}"></td>
+              <td th:text="${p.status}"></td>
+              <td>
+                <a th:href="@{/admin/products/{id}/edit(id=${p.id})}">Sửa</a>
+                <form
+                  th:action="@{/admin/products/{id}/archive(id=${p.id})}"
+                  method="post"
+                >
+                  <button>Lưu trữ</button>
+                </form>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <nav
+        th:replace="~{fragments/layout :: pagination(${result},'/admin/products')}"
+      ></nav>
+    </main>
+    <footer th:replace="~{fragments/layout :: footer}"></footer>
+  </body>
+</html>

@@ -1,0 +1,28 @@
+<!doctype html>
+<html
+  lang="vi"
+  xmlns:th="http://www.thymeleaf.org"
+  xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
+>
+  <head th:replace="~{fragments/layout :: head('Trang chủ')}"></head>
+  <body>
+    <header th:replace="~{fragments/layout :: navbar}"></header>
+    <main class="container" id="main">
+      <div th:replace="~{fragments/layout :: alerts}"></div>
+      <section class="hero">
+        <p>XE MÁY & PHỤ KIỆN</p>
+        <h1>Chọn chiếc xe cho hành trình của bạn</h1>
+        <p>Khám phá sản phẩm, chọn màu yêu thích và nhận tư vấn từ MotoShop.</p>
+        <a class="btn" th:href="@{/motorcycles}">Khám phá xe máy</a>
+      </section>
+      <h2>Sản phẩm mới</h2>
+      <section th:replace="~{fragments/layout :: cards(${products})}"></section>
+      <section data-recommendations="home">
+        <h2>Gợi ý cho bạn</h2>
+        <div class="grid reco-results"></div>
+        <p class="reco-status" role="status"></p>
+      </section>
+    </main>
+    <footer th:replace="~{fragments/layout :: footer}"></footer>
+  </body>
+</html>
