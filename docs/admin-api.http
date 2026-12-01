@@ -1,0 +1,15 @@
+@base = http://localhost:8080
+@accessToken =
+
+### ADMIN - nhập file, chỉ profile dev; thao tác có ghi dữ liệu
+POST {{base}}/api/admin/import/products
+Authorization: Bearer {{accessToken}}
+Content-Type: application/json
+
+{"filePath":"../data/import/products.json"}
+
+### ADMIN - reindex; chỉ gửi khi chủ động muốn cập nhật vector
+POST {{base}}/api/admin/ai/reindex
+Authorization: Bearer {{accessToken}}
+
+### CRUD quản trị dùng form Thymeleaf tại /admin; xem api-surface.md.

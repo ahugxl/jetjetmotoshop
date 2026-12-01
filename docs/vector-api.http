@@ -1,0 +1,18 @@
+@base = http://localhost:8083
+@adminToken =
+
+### Semantic embedding thật (dev,gemini trên local riêng)
+GET {{base}}/api/products/semantic-search?q=xe%20tiết%20kiệm%20xăng%20cho%20sinh%20viên&type=MOTORBIKE
+
+###
+GET {{base}}/api/products/semantic-search?q=mũ%20bảo%20hiểm%20đi%20mưa&type=ACCESSORY&maxPrice=2000000
+
+### Cold start
+GET {{base}}/api/recommendations?context=home&limit=10
+
+### Gợi ý theo sản phẩm
+GET {{base}}/api/recommendations?context=product&productId=1&limit=10
+
+### ADMIN, tốn embedding quota nếu provider cloud
+POST {{base}}/api/admin/ai/reindex
+Authorization: Bearer {{adminToken}}

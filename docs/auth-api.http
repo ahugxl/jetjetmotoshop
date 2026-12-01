@@ -1,0 +1,23 @@
+@base = http://localhost:8080
+@username = customer1
+@password =
+@accessToken =
+@userId = 1
+
+### Điền password từ DEMO_USERS_PASSWORD nếu đã bật seed; không commit password thật.
+POST {{base}}/api/auth/login
+Content-Type: application/json
+
+{"username":"{{username}}","password":"{{password}}"}
+
+### Cookie refresh được HTTP client giữ; Authorization không bắt buộc ở auth.
+POST {{base}}/api/auth/refresh
+X-Requested-With: MotoShop
+
+###
+GET {{base}}/api/me
+Authorization: Bearer {{accessToken}}
+
+###
+POST {{base}}/api/auth/logout
+X-Requested-With: MotoShop

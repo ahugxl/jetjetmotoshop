@@ -1,0 +1,9 @@
+@base = http://localhost:8080
+
+### Catalog JSON dùng bởi chat và công cụ đọc dữ liệu
+GET {{base}}/api/products?page=0&size=12&sort=newest
+
+### Chi tiết JSON SQL + Mongo
+GET {{base}}/api/products/1
+
+### Giao diện và bộ lọc dùng /products; quản trị dùng /admin/products.
