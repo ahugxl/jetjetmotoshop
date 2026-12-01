@@ -25,6 +25,8 @@ public class ShopController {
 
   @GetMapping("/")
   public String home(Model model) {
+    for (ProductDto.ReferenceDto category : referenceService.categories(0, 100).content())
+      if ("xe-dien".equals(category.slug())) model.addAttribute("electricCategoryId", category.id());
     model.addAttribute(
         "products",
         productFacade.list(ProductType.MOTORBIKE, null, null, null, null, null, 0, 4, "newest", false).content());

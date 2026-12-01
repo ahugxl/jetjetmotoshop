@@ -47,7 +47,12 @@ class StarterDataInitializerTest {
             stock,
             mongo,
             sql,
-            mock(PasswordEncoder.class));
+            mock(PasswordEncoder.class),
+            mock(OrderService.class),
+            mock(ReviewService.class),
+            mock(OrderItemRepository.class),
+            mock(vn.motoshop.mongo.ReviewRepository.class),
+            mock(org.springframework.transaction.PlatformTransactionManager.class));
     ReflectionTestUtils.setField(initializer, "json", new ObjectMapper());
     ReflectionTestUtils.setField(initializer, "projectRoot", root.toString());
     when(mongo.getCollection("setup_state")).thenReturn(states);
@@ -84,6 +89,37 @@ class StarterDataInitializerTest {
     when(sql.queryForObject("select count(*) from orders", Long.class)).thenReturn(1L);
     assertThatThrownBy(() -> initializer.run(null)).hasMessageContaining("refusing to reset stock");
     verifyNoInteractions(users, catalog, stock);
+  }
+
+  @Test
+  void legacySellerBecomesAdminWithoutChangingIdOrPassword() {
+    vn.motoshop.entity.User seller = new vn.motoshop.entity.User();
+    seller.setId(41L);
+    seller.setUsername("seller");
+    seller.setEmail("seller@motoshop.example");
+    seller.setRole("ROLE_ADMIN");
+    seller.setEnabled(true);
+    seller.setPasswordHash("existing-password-hash");
+    when(users.findByUsernameIgnoreCase("admin")).thenReturn(java.util.Optional.empty());
+    when(users.findByUsernameIgnoreCase("seller")).thenReturn(java.util.Optional.of(seller));
+    when(users.save(seller)).thenReturn(seller);
+    vn.motoshop.entity.User admin = ReflectionTestUtils.invokeMethod(initializer, "starterAdmin");
+    assertThat(admin.getId()).isEqualTo(41L);
+    assertThat(admin.getUsername()).isEqualTo("admin");
+    assertThat(admin.getPasswordHash()).isEqualTo("existing-password-hash");
+    assertThat(admin.getRole()).isEqualTo("ROLE_ADMIN");
+  }
+
+  @Test
+  void legacyCatalogUpgradeOnlyAcceptsTheUnchangedProductBundle() throws Exception {
+    Path bundle = Path.of("../data/starter/catalog.json");
+    String legacy = "d4e1b99a7786f02ff0dc3427dbca9e92e46fc4d4cdaf48300074cc9fabf58329";
+    assertThat((Boolean) ReflectionTestUtils.invokeMethod(initializer, "isLegacyCatalog", legacy, bundle)).isTrue();
+    JsonNode changed = new ObjectMapper().readTree(bundle.toFile());
+    ((com.fasterxml.jackson.databind.node.ObjectNode) changed.get(0)).put("price", 1);
+    Path modified = root.resolve("changed.json");
+    new ObjectMapper().writeValue(modified.toFile(), changed);
+    assertThat((Boolean) ReflectionTestUtils.invokeMethod(initializer, "isLegacyCatalog", legacy, modified)).isFalse();
   }
 
   @Test

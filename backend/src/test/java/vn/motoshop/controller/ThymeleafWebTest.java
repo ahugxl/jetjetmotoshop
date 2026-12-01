@@ -809,4 +809,14 @@ class ThymeleafWebTest {
         .andReturn().getResponse().getContentAsString();
     assertThat(html).doesNotContain("action=\"/orders/1/cancel\"");
   }
+
+  @Test
+  void electricTileUsesCategoryIdInsteadOfKeywordSearch() throws Exception {
+    when(references.categories(anyInt(), anyInt())).thenReturn(new PageResponse<>(
+        List.of(new ProductDto.ReferenceDto(77L, "Xe điện", "xe-dien")), 0, 100, 1, 1));
+    String html = mvc.perform(get("/")).andExpect(status().isOk())
+        .andReturn().getResponse().getContentAsString();
+    assertThat(html).contains("href=\"/motorcycles?category=77\"");
+    assertThat(html).doesNotContain("/search?q=xe+");
+  }
 }

@@ -89,11 +89,11 @@ Compose chạy PostgreSQL `pgvector/pgvector:pg16` và MongoDB `mongo:8.0`. Trê
 1. `docker/postgres-init.sql` tạo extension vector.
 2. `docker/mongo-init.js` tạo user MongoDB ứng dụng.
 3. Khi backend khởi động, Flyway tạo/cập nhật các bảng SQL bằng `backend/src/main/resources/db/migration` đến **V22**.
-4. Profile `starter` nạp danh mục và tồn kho minh họa từ `data/starter/catalog.json`, tạo tài khoản demo. Marker tránh nhập lại; kết quả ghi ở `.runtime/starter-ready.json`.
+4. Profile `starter` nạp danh mục, tồn kho và `purchasedReviews` từ chính `data/starter/catalog.json`. Bộ dữ liệu gồm 442 sản phẩm, 1.390 biến thể, 80 mẫu xe điện, 3 mẫu xe đạp điện; tạo hai tài khoản đăng nhập `admin` và `customer`. Bộ khởi tạo tạo 13 đơn nhận tại cửa hàng, gán xe, ghi nhận đủ tiền mặt, hoàn tất bàn giao rồi tạo 390 đánh giá của `customer` (mỗi sản phẩm tối đa một đánh giá). Đây là dữ liệu khởi tạo trong database, không phải giao dịch hay đánh giá của khách hàng ngoài đời. Marker và khóa đơn ổn định tránh nhập trùng; kết quả ghi ở `.runtime/starter-ready.json`.
 
 Không cần nhập `.dump` PostgreSQL hoặc `.archive.gz` MongoDB để chạy demo.
 
-**Lưu ý database cũ:** tên volume cố định là `motoshop-thymeleaf-starter-postgres-data` và `motoshop-thymeleaf-starter-mongo-data`. Clone sang thư mục khác trên cùng máy vẫn có thể dùng lại dữ liệu. Đổi `.env` không thay mật khẩu đã khởi tạo trong volume. Starter dành cho database trống, không dùng để ghi đè dữ liệu đang có. Kiểm tra lịch sử Flyway và dữ liệu trước khi chạy bản mới với database cũ.
+**Lưu ý database cũ:** tên volume cố định là `motoshop-thymeleaf-starter-postgres-data` và `motoshop-thymeleaf-starter-mongo-data`. Clone sang thư mục khác trên cùng máy vẫn có thể dùng lại dữ liệu. Đổi `.env` không thay mật khẩu đã khởi tạo trong volume. Starter nạp danh mục lần đầu vào database trống. Với database đã hoàn tất bộ catalog cũ, bản cập nhật bổ sung đơn mua và đánh giá một lần, không đặt lại tồn kho hay xóa đơn của người dùng. Tài khoản `seller` mang quyền ADMIN cũ được đổi tên thành `admin` nếu chưa có `admin`, giữ ID, mật khẩu và liên kết dữ liệu. Nút Di chuyển xanh lọc danh mục `xe-dien`, không tìm tên sản phẩm bằng chữ “xe điện”.
 
 ## 4. Chạy ứng dụng
 
