@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+  <head
+    th:replace="~{fragments/layout :: head('Thương hiệu và danh mục')}"
+  ></head>
+  <body>
+    <header th:replace="~{fragments/layout :: navbar}"></header>
+    <main id="main" class="container">
+      <h1>Thương hiệu / danh mục</h1>
+      <nav>
+        <a th:href="@{/admin/references/brands}">Thương hiệu</a
+        ><a th:href="@{/admin/references/categories}">Danh mục</a>
+      </nav>
+      <article th:each="reference:${references}" class="card">
+        <form
+          th:action="@{/admin/references/{kind}(kind=${kind})}"
+          method="post"
+        >
+          <input name="id" type="hidden" th:value="${reference.id}" /><label
+            >Tên<input
+              name="name"
+              th:value="${reference.name}"
+              required /></label
+          ><label
+            >Mã đường dẫn<input
+              name="slug"
+              th:value="${reference.slug}"
+              required /></label
+          ><button>Lưu</button>
+        </form>
+        <form
+          th:action="@{/admin/references/{kind}/{id}/delete(kind=${kind},id=${reference.id})}"
+          method="post"
+        >
+          <button>Xóa khi chưa được sử dụng</button>
+        </form>
+      </article>
+      <form
+        class="form-card"
+        th:action="@{/admin/references/{kind}(kind=${kind})}"
+        method="post"
+      >
+        <label>Tên<input name="name" required /></label
+        ><label>Mã đường dẫn<input name="slug" required /></label
+        ><button>Thêm mới</button>
+      </form>
+    </main>
+  </body>
+</html>

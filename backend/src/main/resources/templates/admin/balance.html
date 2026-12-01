@@ -1,0 +1,46 @@
+<!doctype html>
+<html
+  lang="vi"
+  xmlns:th="http://www.thymeleaf.org"
+  xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
+>
+  <head th:replace="~{fragments/layout :: head('Đối soát tồn kho')}"></head>
+  <body>
+    <header th:replace="~{fragments/layout :: navbar}"></header>
+    <main class="container" id="main">
+      <div th:replace="~{fragments/layout :: alerts}"></div>
+      <h1>Đối soát tồn kho</h1>
+      <p
+        th:text="|Sản phẩm #${balance.productId}: tổng ${balance.productStock}, tổng biến thể ${balance.variantStock}|"
+      ></p>
+      <table>
+        <thead>
+          <tr>
+            <th>SKU</th>
+            <th>Tồn bán</th>
+            <th>Đang giữ</th>
+            <th>Xe thực</th>
+            <th>Chênh lệch</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr th:each="variant:${balance.variants}">
+            <td th:text="${variant.sku}"></td>
+            <td th:text="${variant.recordedSellable}"></td>
+            <td th:text="${variant.reservedQuantity}"></td>
+            <td th:text="${variant.registeredOnHand}"></td>
+            <td th:text="${variant.difference}"></td>
+          </tr>
+        </tbody>
+      </table>
+      <form
+        th:action="@{/admin/business/products/{id}/reconcile(id=${balance.productId})}"
+        method="post"
+      >
+        <label>Lý do đối soát<input name="reason" required /></label
+        ><button>Cập nhật tổng từ biến thể</button>
+      </form>
+    </main>
+    <footer th:replace="~{fragments/layout :: footer}"></footer>
+  </body>
+</html>

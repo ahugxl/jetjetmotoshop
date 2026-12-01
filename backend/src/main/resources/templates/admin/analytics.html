@@ -1,0 +1,71 @@
+<!doctype html>
+<html
+  lang="vi"
+  xmlns:th="http://www.thymeleaf.org"
+  xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
+>
+  <head th:replace="~{fragments/layout :: head('Analytics hành vi')}"></head>
+  <body>
+    <header th:replace="~{fragments/layout :: navbar}"></header>
+    <main class="container" id="main">
+      <div th:replace="~{fragments/layout :: alerts}"></div>
+      <nav class="admin-menu" aria-label="Quản trị">
+        <a th:href="@{/admin}">Dashboard</a
+        ><a th:href="@{/admin/products}">Sản phẩm</a
+        ><a th:href="@{/admin/orders}">Đơn hàng</a
+        ><a sec:authorize="hasRole('ADMIN')" th:href="@{/admin/users}"
+          >Người dùng</a
+        ><a sec:authorize="hasRole('ADMIN')" th:href="@{/admin/analytics}"
+          >Analytics hành vi</a
+        >
+        <form
+          sec:authorize="hasRole('ADMIN')"
+          th:action="@{/admin/reindex}"
+          method="post"
+        >
+          <button>Reindex VectorStore</button>
+        </form>
+      </nav>
+      <h1>Hành vi người dùng · 7 ngày</h1>
+      <h2>Phễu chuyển đổi</h2>
+      <table>
+        <tr>
+          <th>Xem</th>
+          <th>Thêm giỏ</th>
+          <th>Thanh toán</th>
+          <th>Mua</th>
+        </tr>
+        <tr>
+          <td th:text="${funnel.view}"></td>
+          <td th:text="${funnel.addToCart}"></td>
+          <td th:text="${funnel.checkout}"></td>
+          <td th:text="${funnel.purchase}"></td>
+        </tr>
+      </table>
+      <h2>Top sản phẩm xem nhiều</h2>
+      <table>
+        <tr th:each="p:${topProducts}">
+          <td>
+            <a
+              th:href="@{/products/{id}(id=${p.productId})}"
+              th:text="|Sản phẩm #${p.productId}|"
+            ></a>
+          </td>
+          <td th:text="${p.views}"></td>
+        </tr>
+      </table>
+      <h2>Top từ khóa</h2>
+      <table>
+        <tr th:each="k:${keywords}">
+          <td th:text="${k.keyword}"></td>
+          <td th:text="${k.searches}"></td>
+        </tr>
+      </table>
+      <h2>CTR gợi ý</h2>
+      <p
+        th:text="|${ctr.clicks} click / ${ctr.impressions} lượt hiển thị · CTR ${ctr.ctr}|"
+      ></p>
+    </main>
+    <footer th:replace="~{fragments/layout :: footer}"></footer>
+  </body>
+</html>
