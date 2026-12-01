@@ -1,0 +1,18 @@
+<!doctype html>
+<html
+  lang="vi"
+  xmlns:th="http://www.thymeleaf.org"
+  xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
+>
+  <head th:replace="~{fragments/layout :: head('Thông tin')}"></head>
+  <body>
+    <header th:replace="~{fragments/layout :: navbar}"></header>
+    <main class="container" id="main">
+      <div th:replace="~{fragments/layout :: alerts}"></div>
+      <h1 th:text="${title}"></h1>
+      <p th:text="${text}"></p>
+      <a th:href="@{/}">Về trang chủ</a>
+    </main>
+    <footer th:replace="~{fragments/layout :: footer}"></footer>
+  </body>
+</html>

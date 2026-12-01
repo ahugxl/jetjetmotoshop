@@ -1,0 +1,115 @@
+<!doctype html>
+<html
+  lang="vi"
+  xmlns:th="http://www.thymeleaf.org"
+  xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
+>
+  <head th:replace="~{fragments/layout :: head('Sản phẩm')}"></head>
+  <body>
+    <header th:replace="~{fragments/layout :: navbar}"></header>
+    <main class="container" id="main">
+      <div th:replace="~{fragments/layout :: alerts}"></div>
+      <h1>Khám phá sản phẩm</h1>
+      <form
+        th:action="@{/products}"
+        method="get"
+        class="filters"
+        id="search-form"
+      >
+        <label>Từ khóa<input name="q" th:value="${q}" maxlength="300" /></label>
+        <label
+          >Loại<select name="type">
+            <option value="">Tất cả</option>
+            <option
+              value="MOTORBIKE"
+              th:selected="${type != null and type.name() == 'MOTORBIKE'}"
+            >
+              Xe máy
+            </option>
+            <option
+              value="ACCESSORY"
+              th:selected="${type != null and type.name() == 'ACCESSORY'}"
+            >
+              Phụ kiện
+            </option>
+          </select></label
+        >
+        <label
+          >Hãng<select name="brand">
+            <option value="">Tất cả</option>
+            <option
+              th:each="b:${brands}"
+              th:value="${b.id}"
+              th:text="${b.name}"
+              th:selected="${b.id == brand}"
+            ></option></select
+        ></label>
+        <label
+          >Danh mục<select name="category">
+            <option value="">Tất cả</option>
+            <option
+              th:each="c:${categories}"
+              th:value="${c.id}"
+              th:text="${c.name}"
+              th:selected="${c.id == category}"
+            ></option></select
+        ></label>
+        <label
+          >Giá từ<input
+            name="min"
+            type="number"
+            min="0"
+            th:value="${min}" /></label
+        ><label
+          >Giá đến<input name="max" type="number" min="0" th:value="${max}"
+        /></label>
+        <label
+          >ID xe tương thích<input
+            name="compatibleModelId"
+            type="number"
+            min="1"
+            th:value="${compatibleModelId}"
+        /></label>
+        <label
+          >Sắp xếp<select name="sort">
+            <option value="newest" th:selected="${sort == 'newest'}">
+              Mới nhất
+            </option>
+            <option value="priceAsc" th:selected="${sort == 'priceAsc'}">
+              Giá tăng
+            </option>
+            <option value="priceDesc" th:selected="${sort == 'priceDesc'}">
+              Giá giảm
+            </option>
+            <option value="name" th:selected="${sort == 'name'}">Tên</option>
+          </select></label
+        >
+        <label
+          ><input
+            name="semantic"
+            type="checkbox"
+            value="true"
+            th:checked="${semantic}"
+          />
+          Tìm kiếm ngữ nghĩa</label
+        ><button>Tìm kiếm / lọc</button>
+      </form>
+      <section th:replace="~{fragments/layout :: cards(${products})}"></section>
+      <nav class="pagination" th:unless="${semantic}" aria-label="Phân trang">
+        <a
+          th:if="${result.page > 0}"
+          th:href="@{/products(page=${result.page - 1},q=${q},type=${type},brand=${brand},category=${category},min=${min},max=${max},sort=${sort},compatibleModelId=${compatibleModelId})}"
+          >Trang trước</a
+        ><span
+          th:text="|Trang ${result.page+1} / ${T(java.lang.Math).max(1,result.totalPages)}|"
+        ></span
+        ><a
+          th:if="${result.page+1 < result.totalPages}"
+          th:href="@{/products(page=${result.page+1},q=${q},type=${type},brand=${brand},category=${category},min=${min},max=${max},sort=${sort},compatibleModelId=${compatibleModelId})}"
+          >Trang sau</a
+        >
+      </nav>
+    </main>
+    <footer th:replace="~{fragments/layout :: footer}"></footer>
+  </body>
+</html>
