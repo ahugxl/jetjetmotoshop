@@ -1,0 +1,16 @@
+# ============================================================
+# File mẫu: tools/urls.txt
+# Mỗi dòng: SKU | URL_ẢNH | ghi chú bản quyền (tùy chọn)
+# Dòng bắt đầu bằng # là comment.
+# ============================================================
+
+# Thay thế các URL bên dưới bằng URL ảnh thật bạn muốn tải.
+# QUAN TRỌNG:
+#   - Chỉ dùng ảnh bạn có quyền sử dụng (ảnh công ty, CC, hoặc ảnh tự chụp).
+#   - Không hotlink ảnh từ site bán hàng khác.
+#   - Ghi rõ nguồn gốc và điều khoản bản quyền.
+
+# Ví dụ (cần thay bằng URL thật):
+# HONDA-WAVE-ALPHA-110-2024    | https://cdn.example.com/wave-alpha.jpg          | Honda VN official
+# YAMAHA-FREEGO-125-2024       | https://cdn.example.com/freego-125.jpg          | Yamaha VN official
+# PROTEC-MTV-2T-BH             | https://cdn.example.com/protec-mtv-2t.jpg       | Protec official

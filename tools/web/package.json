@@ -1,0 +1,12 @@
+{
+  "name": "motoshop-web-checks",
+  "private": true,
+  "scripts": {
+    "check": "node --check ../../backend/src/main/resources/static/js/shop.js",
+    "test:e2e": "node ui-smoke.cjs",
+    "test:roles": "node roles-and-js.cjs"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.65.1"
+  }
+}

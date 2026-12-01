@@ -1,0 +1,95 @@
+package vn.motoshop.config;
+
+import static org.assertj.core.api.Assertions.*;
+import static org.mockito.Mockito.*;
+
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.mongodb.client.*;
+import java.nio.file.*;
+import org.bson.Document;
+import org.junit.jupiter.api.*;
+import org.junit.jupiter.api.io.TempDir;
+import org.springframework.data.mongodb.core.MongoTemplate;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.test.util.ReflectionTestUtils;
+import vn.motoshop.mongo.ProductDetailsRepository;
+import vn.motoshop.repository.*;
+import vn.motoshop.service.*;
+
+class StarterDataInitializerTest {
+  @TempDir Path root;
+  ProductRepository products = mock(ProductRepository.class);
+  UserRepository users = mock(UserRepository.class);
+  ProductFacade catalog = mock(ProductFacade.class);
+  StoreBusinessService stock = mock(StoreBusinessService.class);
+  MongoTemplate mongo = mock(MongoTemplate.class);
+  JdbcTemplate sql = mock(JdbcTemplate.class);
+  MongoCollection<Document> states = mock(MongoCollection.class);
+  FindIterable<Document> found = mock(FindIterable.class);
+  StarterDataInitializer initializer;
+  String checksum;
+
+  @BeforeEach
+  void prepare() throws Exception {
+    Files.createDirectories(root.resolve("data/starter"));
+    Files.writeString(root.resolve("data/starter/catalog.json"), "[]");
+    checksum = MediaService.hash("[]".getBytes(java.nio.charset.StandardCharsets.UTF_8));
+    initializer =
+        new StarterDataInitializer(
+            products,
+            users,
+            mock(BrandRepository.class),
+            mock(CategoryRepository.class),
+            mock(ProductDetailsRepository.class),
+            catalog,
+            stock,
+            mongo,
+            sql,
+            mock(PasswordEncoder.class));
+    ReflectionTestUtils.setField(initializer, "json", new ObjectMapper());
+    ReflectionTestUtils.setField(initializer, "projectRoot", root.toString());
+    when(mongo.getCollection("setup_state")).thenReturn(states);
+    when(states.find(any(Document.class))).thenReturn(found);
+  }
+
+  @Test
+  void neverClaimsOrChangesAnUnmarkedExistingDatabase() {
+    when(products.count()).thenReturn(1L);
+    assertThatThrownBy(() -> initializer.run(null))
+        .hasMessageContaining("existing data was preserved");
+    verify(states, never()).insertOne(any(Document.class));
+    verifyNoInteractions(users, catalog, stock, sql);
+  }
+
+  @Test
+  void completedSetupOnlyReportsAndDoesNotResetAccountsOrInventory() throws Exception {
+    when(found.first()).thenReturn(new Document("checksum", checksum).append("status", "DONE"));
+    when(products.count()).thenReturn(442L);
+    when(sql.queryForObject("select count(*) from product_variant", Long.class)).thenReturn(1390L);
+    when(sql.queryForObject(contains("stock_quantity<>"), eq(Long.class))).thenReturn(0L);
+    initializer.run(null);
+    JsonNode report =
+        new ObjectMapper().readTree(root.resolve(".runtime/starter-ready.json").toFile());
+    assertThat(report.path("products").asInt()).isEqualTo(442);
+    assertThat(report.path("stockDrifts").asInt()).isZero();
+    verifyNoInteractions(users, catalog, stock);
+    verify(states, never()).insertOne(any(Document.class));
+  }
+
+  @Test
+  void interruptedSetupWithOrdersRefusesToChangeStock() {
+    when(found.first()).thenReturn(new Document("checksum", checksum).append("status", "RUNNING"));
+    when(sql.queryForObject("select count(*) from orders", Long.class)).thenReturn(1L);
+    assertThatThrownBy(() -> initializer.run(null)).hasMessageContaining("refusing to reset stock");
+    verifyNoInteractions(users, catalog, stock);
+  }
+
+  @Test
+  void changedSeedBundleDoesNotOverwriteCompletedData() {
+    when(found.first()).thenReturn(new Document("checksum", "different").append("status", "DONE"));
+    assertThatThrownBy(() -> initializer.run(null)).hasMessageContaining("Starter catalog changed");
+    verifyNoInteractions(products, users, catalog, stock, sql);
+  }
+}
