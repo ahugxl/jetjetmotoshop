@@ -55,6 +55,9 @@ echo ==========================================
 echo Trang thai cac container hien tai:
 echo ==========================================
 docker compose ps
+echo.
+echo Database da khoi dong. Hay chay backend voi profile local,starter.
+echo Ten dang nhap quan tri: admin. Mat khau: STARTER_ADMIN_PASSWORD trong .env.
 
 echo.
 pause

@@ -67,7 +67,7 @@ $randomGenerator.Dispose()
 
 Chép kết quả vào dòng `JWT_SECRET=` trong `.env`. Để trống khóa Gemini/Cloudinary khi không sử dụng. Không commit `.env`; không cần `.env.test` để chạy ứng dụng.
 
-**Script tiện ích:** `setup.bat` có thể tạo `.env` demo khi chưa có file và khởi động database, nhưng dùng mật khẩu demo cố định. `run-docker.bat` chỉ chạy database. Không cần chạy hai script này nếu làm theo hướng dẫn thủ công dưới đây.
+**Script tiện ích:** `setup.bat` có thể tạo `.env` demo khi chưa có file và khởi động database, nhưng dùng mật khẩu demo cố định. `run-docker.bat` chỉ chạy database. Không cần chạy hai script này nếu làm theo hướng dẫn thủ công dưới đây. `.bat` chỉ khởi động database; cần chạy backend ở bước 4 để tạo tài khoản `admin` trên database trống.
 
 ## 3. Tạo database bằng Docker
 

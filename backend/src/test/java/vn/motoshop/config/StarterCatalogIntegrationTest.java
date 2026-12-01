@@ -42,6 +42,8 @@ class StarterCatalogIntegrationTest {
   @Test
   void starterLoadsOnV22WithoutOldDemoAndDoesNotDuplicateOnRestart() throws Exception {
     initializer.run(new DefaultApplicationArguments());
+    assertThat(jdbc.queryForObject("select count(*) from users where username='admin' and role='ROLE_ADMIN'", Long.class)).isEqualTo(1);
+    assertThat(jdbc.queryForObject("select count(*) from users where username='seller'", Long.class)).isZero();
     assertThat(jdbc.queryForObject("select count(*) from product", Long.class)).isEqualTo(442);
     assertThat(jdbc.queryForObject("select count(*) from product_variant", Long.class)).isEqualTo(1390);
     assertThat(jdbc.queryForObject("select count(*) from product where sku like 'DEMO-%'", Long.class)).isZero();
