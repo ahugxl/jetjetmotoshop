@@ -1,45 +1,29 @@
-# MVC và API hiện tại
+# MVC và REST API hiện tại
 
-Ứng dụng chính là Thymeleaf. Controller trả HTML và nhận form nằm trong `controller/`; `api/` chỉ giữ JSON/SSE còn có mục đích sử dụng.
+Ứng dụng dùng Thymeleaf. MVC trả HTML trong `controller/`; REST JSON/SSE trong `api/`. Bản hiện tại chỉ có CUSTOMER và ADMIN.
 
-## MVC - thao tác qua trình duyệt
+## MVC qua trình duyệt
 
-| Nhóm | Đường dẫn | Quyền |
-|---|---|---|
-| Cửa hàng | /, /products, /motorcycles, /accessories, /search, /products/{slug} | Công khai |
-| Nội dung | /about, /contact, /news, /policies, /articles/{slug} | Công khai |
-| Tài khoản | /login, /register, /profile, POST /logout | Theo phiên / đã đăng nhập |
-| Giỏ | /cart, POST /cart/add, /cart/update, /cart/remove/{id} | Guest session hoặc CUSTOMER |
-| Đơn | /checkout, /orders, /orders/{id}, POST /orders/{id}/cancel hoặc /pay | CUSTOMER |
-| Khách hàng mở rộng | /account/addresses, /wishlist, /reviews, /appointments, /tickets, /services, /returns, /warranties, /quotes, /chat-orders, /notifications | CUSTOMER |
-| Bảo mật tài khoản | /password/request, /password/reset, /account/password | Công khai hoặc đã đăng nhập tùy tác vụ |
-| Đánh giá | POST /products/{id}/reviews | CUSTOMER đã mua |
-| Tư vấn | POST /consultations | Công khai |
-| Quản trị | /admin, /admin/products/**, /admin/orders/**, /admin/consultations/**, /admin/articles/** | SELLER/ADMIN |
-| Nghiệp vụ cửa hàng | /admin/business/**: biến thể/kho, xe số khung, nhập hàng, quầy, tiền, lịch hẹn, dịch vụ, đổi trả/bảo hành | SELLER/ADMIN |
-| Đặc quyền | /admin/users/**, /admin/analytics, /admin/references/**, /admin/business/media, password-resets, audit, ai-audit, POST /admin/reindex | ADMIN |
+- Cửa hàng, danh mục, chi tiết: `/`, `/products`, `/motorcycles`, `/accessories`, `/search`, `/products/{slug}`.
+- Tài khoản: `/login`, `/register`, `/profile`; form login dùng session và CSRF.
+- Giỏ và đặt hàng: `/cart`, `/checkout`, `/orders`, `/orders/{id}`; thao tác của khách hàng được kiểm tra quyền/ownership tại server.
+- Quản trị: `/admin`, `/admin/products/**`, `/admin/orders/**`, `/admin/business/**`, `/admin/users/**`, `/admin/analytics`, `/admin/references/**`; yêu cầu ADMIN.
+- Form Reindex: POST `/admin/reindex`; REST tương ứng là POST `/api/admin/ai/reindex`.
 
-Form ghi phải có CSRF. Service vẫn kiểm tra quyền, ownership, tồn kho và trạng thái nghiệp vụ.
+CRUD sản phẩm, checkout và chuyển trạng thái đơn cơ bản sử dụng form MVC; không tự suy ra có REST CRUD tương ứng. Không còn form thanh toán mô phỏng `/orders/{id}/pay`. Form POST cần CSRF; không dùng collection JWT để thay việc kiểm thử các form này.
 
-## REST còn dùng cho tích hợp và nghiệp vụ
+## REST cho tích hợp
 
-| File | Mục đích |
-|---|---|
-| AuthController | Cấp/refresh/thu hồi JWT cho HTTP client nhập dữ liệu; giữ mẫu Spring Security JWT và kiểm thử token. Web vẫn dùng formLogin. |
-| UserController, AccountSecurityController | GET/PATCH /api/me và đổi/khôi phục mật khẩu cho HTTP client. Web dùng form riêng. |
-| ProductController | GET /api/products và /{idOrSlug}: thẻ sản phẩm trong chat và công cụ kiểm tra catalog. |
-| ChatController | POST /api/chat SSE, GET history, DELETE hội thoại. |
-| TrackingController | Consent/events/link và DELETE /api/me/tracking cho quyền riêng tư. |
-| VectorController | Gợi ý dùng trên trang; semantic-search/reindex dùng công cụ kiểm tra/importer. |
-| admin/ProductImportController | Import JSON bằng token ADMIN, chỉ profile dev. |
-| StoreController, LifecycleController | Biến thể, kho, xe vật lý, thanh toán tiền mặt, giao nhận, đổi trả/bảo hành và lịch sử theo chủ sở hữu. |
-| CommerceController, CounterSalesController | Nhà cung cấp, nhập hàng, bán tại quầy, lịch hẹn, hỗ trợ, xưởng, chi phí/lợi nhuận và báo giá. |
-| WishlistController, ReviewManagementController, ChatOrderController, SaleDocumentsController | Yêu thích, quản lý đánh giá, dự thảo đặt hàng từ chat và giấy tờ đơn. |
-| PublicMediaController, admin/MediaController | URL ảnh công khai, upload/migrate ảnh tùy cấu hình Cloudinary. |
-| ChatHandoffController, admin/AiAuditController | Chuyển tư vấn cho nhân viên và xem audit AI. |
-| admin/AdminReferenceController, admin/DataReconciliationController | Hãng/danh mục và kiểm tra đồng bộ SQL/Mongo cho quản trị. |
-| ApiExceptionHandler | Trả lỗi JSON đồng nhất cho các REST còn lại. |
+Snapshot profile local ngày 01/12/2026: **87 đường dẫn, 98 thao tác HTTP**. Danh sách đầy đủ, quyền và tài liệu import:
 
-CRUD cửa hàng cơ bản qua Thymeleaf gọi trực tiếp service; REST mới chỉ phục vụ các hợp đồng tích hợp ở bảng trên. `ApiAccessPolicyTest` quét mapping REST hiện có và kiểm luật truy cập; không có luật wildcard bao trùm toàn `/api/admin/**`, `/api/orders/**` hoặc `/api/products/**`. API quản trị mới yêu cầu ADMIN; form nghiệp vụ MVC cho SELLER vẫn bị server kiểm tra.
+- [Danh sách endpoint](api-endpoints.md).
+- [Hướng dẫn Swagger/OpenAPI và Postman](api-guide.md).
+- [OpenAPI JSON](openapi.json).
+- [Postman collection](postman/MotoShop.postman_collection.json).
+- [Postman environment không có secret](postman/MotoShop.local.postman_environment.json).
 
-Không xóa JWT, refresh_token, các service/DTO/repository nghiệp vụ hoặc migration lịch sử. V9–V18 mới chưa được áp lên cloud trong lượt ghép nghiệp vụ; xem [đối chiếu](business-port.md).
+Các nhóm REST gồm auth/me, sản phẩm/biến thể, chat SSE, consent/tracking, gợi ý/tìm kiếm ngữ nghĩa, địa chỉ/yêu thích/đánh giá, đơn và chứng từ, kho/xe vật lý, tiền mặt/hoàn tiền, khuyến mãi/báo giá, đổi trả/bảo hành và quản trị tham chiếu/audit/đồng bộ.
+
+`POST /api/admin/import/products` chỉ có profile dev và cần ADMIN; không có trong snapshot local. Endpoint đã nghỉ như bài viết, lịch hẹn, xưởng và chuyển chat cho nhân viên không được khôi phục bằng tài liệu cũ.
+
+`ApiAccessPolicy` kiểm tra quyền ở URL; service còn kiểm tra vai trò, sở hữu và trạng thái nghiệp vụ. Session ghi qua REST cần CSRF theo cấu hình; JWT Bearer được xử lý riêng. Không đưa password/API key/token thật vào collection hoặc Git.

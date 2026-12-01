@@ -149,6 +149,8 @@ Bản hiện tại có hai vai trò CUSTOMER/ADMIN. Đổi biến mật khẩu s
 
 ## 5. Tài liệu API: Swagger/OpenAPI
 
+Bộ tài liệu để import/nộp: [hướng dẫn API và Postman](docs/api-guide.md), [Postman collection](docs/postman/MotoShop.postman_collection.json), [Postman environment](docs/postman/MotoShop.local.postman_environment.json), [OpenAPI JSON](docs/openapi.json). Environment không chứa mật khẩu/token; điền cục bộ trước khi dùng.
+
 Dự án tích hợp `springdoc-openapi-starter-webmvc-ui`; cấu hình ở `config/OpenApiConfig.java`. Khi backend chạy, mở **http://localhost:8080/swagger-ui/index.html** để xem endpoint, schema request/response và thử API.
 
 Profile `local` cho phép xem tài liệu công khai; cấu hình khác yêu cầu ADMIN.
