@@ -19,6 +19,7 @@ if not exist .env (
         echo SEED_DEMO_TRACKING=false
         echo TRACKING_REQUESTS_PER_MINUTE=60
         echo TRACKING_SCHEDULING_ENABLED=true
+        echo CHAT_PROVIDER=google-genai
         echo GEMINI_API_KEY=your_gemini_api_key_here
         echo GEMINI_CHAT_MODEL=gemini-3.5-flash
         echo POSTGRES_DB=motoshop
@@ -58,6 +59,8 @@ docker compose ps
 echo.
 echo Database da khoi dong. Hay chay backend voi profile local,starter.
 echo Ten dang nhap quan tri: admin. Mat khau: STARTER_ADMIN_PASSWORD trong .env.
+echo Bat chat AI: dien GEMINI_API_KEY that va doi CHAT_PROVIDER=google-genai trong .env.
+echo Sau do khoi dong lai backend. Khong can bat VectorStore chi de chat.
 
 echo.
 pause
