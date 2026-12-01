@@ -29,7 +29,7 @@ if not exist .env (
         echo COMPOSE_PROJECT_NAME=motoshop-thymeleaf-local
         echo SERVER_PORT=8080
         echo VECTOR_ENABLED=false
-        echo VECTOR_INDEX_ON_STARTUP=true
+        echo VECTOR_INDEX_ON_STARTUP=false
         echo STARTER_SEED=true
         echo CLOUDINARY_CLOUD_NAME=your_cloudinary_cloud_name
         echo CLOUDINARY_API_KEY=your_cloudinary_api_key
