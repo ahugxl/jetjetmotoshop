@@ -13,10 +13,12 @@ import vn.motoshop.entity.ProductType;
 public class ProductTools {
   private final SemanticSearchService search;
   private final ProductFacade products;
+  private final StoreBusinessService business;
 
-  public ProductTools(SemanticSearchService search, ProductFacade products) {
+  public ProductTools(SemanticSearchService search, ProductFacade products, StoreBusinessService business) {
     this.search = search;
     this.products = products;
+    this.business = business;
   }
 
   private ChatTurn turn(ToolContext context, String name) {
@@ -58,9 +60,14 @@ public class ProductTools {
         .list(productType, null, null, minPrice, maxPrice, keyword, 0, 10, "name", false)
         .content()
         .forEach(p -> candidates.put(p.id(), p));
-    search.search(keyword, productType, maxPrice).stream()
-        .map(SemanticSearchService.Hit::product)
-        .forEach(p -> candidates.putIfAbsent(p.id(), p));
+    boolean exactMatch = false;
+    for (ProductDto product : candidates.values())
+      if (keyword.strip().equalsIgnoreCase(product.name()) || keyword.strip().equalsIgnoreCase(product.sku()))
+        exactMatch = true;
+    if (!exactMatch)
+      search.search(keyword, productType, maxPrice).stream()
+          .map(SemanticSearchService.Hit::product)
+          .forEach(p -> candidates.putIfAbsent(p.id(), p));
     List<ProductDto> results =
         candidates.values().stream()
             .filter(p -> p.stockQuantity() > 0)
@@ -83,6 +90,15 @@ public class ProductTools {
     ProductDto p = products.get(productId.toString(), false);
     t.productIds.add(productId);
     return p;
+  }
+
+  @Tool(description = "Đọc các biến thể SQL đang bán của một productId: id là variantId thật để đặt hàng, kèm tên phiên bản, màu, kích cỡ, giá và tồn. Phải đọc tool này để chọn đúng variantId trước prepareOrder; không lấy mã màu làm variantId.")
+  public List<StoreBusinessService.VariantView> getProductVariants(Long productId, ToolContext context) {
+    ChatTurn turn = turn(context, "getProductVariants");
+    if (productId == null || productId < 1) throw new IllegalArgumentException("ID không hợp lệ");
+    List<StoreBusinessService.VariantView> variants = business.variants(productId);
+    turn.productIds.add(productId);
+    return variants;
   }
 
   public List<ProductDto> searchBudgetProducts(String message, ToolContext context) {

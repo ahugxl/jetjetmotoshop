@@ -43,6 +43,7 @@ public class StarterDataInitializer implements ApplicationRunner {
   private final PasswordEncoder passwords;
   private final OrderService orderService;
   private final StarterVectorInitializer starterVectors;
+  private final ProductIndexer productIndexer;
   private final ReviewService reviewService;
   private final OrderItemRepository orderItems;
   private final vn.motoshop.mongo.ReviewRepository reviews;
@@ -63,6 +64,12 @@ public class StarterDataInitializer implements ApplicationRunner {
 
   @Override
   public void run(ApplicationArguments args) throws Exception {
+    productIndexer.pauseForStarter();
+    initialize(args);
+    productIndexer.resumeAfterStarter();
+  }
+
+  private void initialize(ApplicationArguments args) throws Exception {
     Path root = Path.of(projectRoot).toAbsolutePath().normalize();
     Path file = root.resolve("data/starter/catalog.json");
     String hash = MediaService.hash(Files.readAllBytes(file));

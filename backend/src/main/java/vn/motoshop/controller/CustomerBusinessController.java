@@ -135,6 +135,7 @@ public class CustomerBusinessController {
     form.setRequestId(id);
     form.setOrderType(vn.motoshop.entity.OrderType.RETAIL);
     form.setPaymentMethod("CASH");
+    form.setFulfillmentMethod(selected.quote().highValue() ? "PICKUP" : "DELIVERY");
     model.addAttribute("draft", selected);
     model.addAttribute("form", form);
     model.addAttribute("addresses", store.addresses());

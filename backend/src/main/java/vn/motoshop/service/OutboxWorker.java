@@ -51,6 +51,7 @@ public class OutboxWorker {
             .getResultList();
     for (Object value : events) {
       OutboxEvent event = (OutboxEvent) value;
+      if ("PRODUCT_CHANGED".equals(event.getType()) && indexer.isStarterLoading()) continue;
       try {
         if (!Set.of(
                 "ORDER_PLACED", "ORDER_COMPLETED", "CASH_COLLECTED", "PRODUCT_CHANGED")

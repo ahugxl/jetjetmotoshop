@@ -18,15 +18,24 @@ public class ProductIndexer {
   private final ProductRepository products;
   private final ProductDetailsRepository details;
   private final ObjectProvider<VectorStore> store;
+  private final org.springframework.jdbc.core.JdbcTemplate jdbc;
+  private final tools.jackson.databind.json.JsonMapper json = tools.jackson.databind.json.JsonMapper.builder().build();
+  private volatile boolean starterLoading;
 
   public ProductIndexer(
       ProductRepository products,
       ProductDetailsRepository details,
-      ObjectProvider<VectorStore> store) {
+      ObjectProvider<VectorStore> store,
+      org.springframework.jdbc.core.JdbcTemplate jdbc) {
     this.products = products;
     this.details = details;
     this.store = store;
+    this.jdbc = jdbc;
   }
+
+  public void pauseForStarter() { starterLoading = true; }
+  public void resumeAfterStarter() { starterLoading = false; }
+  public boolean isStarterLoading() { return starterLoading; }
 
   public String text(Product p, ProductDetails d) {
     String type = p.getProductType() == ProductType.MOTORBIKE ? "xe máy" : "phụ kiện";
@@ -69,6 +78,16 @@ public class ProductIndexer {
 
   @org.springframework.transaction.annotation.Transactional
   public void index(Long id) {
+    index(id, false);
+  }
+
+  @org.springframework.transaction.annotation.Transactional
+  public void reindex(Long id) {
+    index(id, true);
+  }
+
+  private void index(Long id, boolean force) {
+    if (starterLoading) return;
     VectorStore vector = store.getIfAvailable();
     if (vector == null) return;
     Product p = products.findById(id).orElse(null);
@@ -76,6 +95,10 @@ public class ProductIndexer {
       vector.delete(List.of(DocumentIds.of("product-" + id)));
       return;
     }
-    vector.add(List.of(document(p, details.findByProductId(id).orElse(null))));
+    Document document = document(p, details.findByProductId(id).orElse(null));
+    if (!force && Boolean.TRUE.equals(jdbc.queryForObject(
+        "select exists(select 1 from vector_store where id=?::uuid and content=? and metadata=?::jsonb)",
+        Boolean.class, document.getId(), document.getText(), json.writeValueAsString(document.getMetadata())))) return;
+    vector.add(List.of(document));
   }
 }

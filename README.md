@@ -2,6 +2,16 @@
 
 Ứng dụng bán xe máy và phụ kiện dùng Java 21, Spring Boot 4.0.10, Spring MVC/Thymeleaf, Spring Security, PostgreSQL và MongoDB. Chạy local bằng Docker; không cần React, Node.js, npm, Supabase hay MongoDB Atlas.
 
+## Chạy nhanh trên Windows: chỉ điền key AI
+
+1. Clone hoặc pull nhánh `main`, mở Docker Desktop.
+2. Chạy `setup.bat`. Script tạo `.env` nếu chưa có, cập nhật cấu hình AI/vector cho file cũ và đợi hai database sẵn sàng. Key, mật khẩu và địa chỉ database đã có được giữ nguyên.
+3. Điền key vào `GEMINI_API_KEY` trong `.env`.
+4. Mở `backend/pom.xml` trong IntelliJ, chọn JDK 21, đặt working directory là `backend`, chạy `vn.motoshop.MotoShopApplication`. Cấu hình `.env` đã bật chat, embedding và vector; không cần gõ các biến AI riêng trong IntelliJ.
+5. Trên database mới, backend tạo bảng và nạp catalog, đơn mua, đánh giá cùng 442 vector lưu sẵn. Không cần bấm reindex. Khởi động lại backend sau khi đổi key; tài khoản `customer` dùng để đặt hàng qua chat.
+
+Vector dùng `gemini-embedding-001`, 768 chiều. Chat mặc định dùng `gemini-3.5-flash-lite`, suy luận MINIMAL, trả lời gọn. Dữ liệu vector đã lưu không thay thế việc đọc giá/tồn SQL khi đặt hàng. Nếu IntelliJ đã đặt riêng các biến AI trái với `.env`, bỏ các giá trị ghi đè đó.
+
 ## 1. Yêu cầu
 
 - Git và **JDK 21**.
@@ -26,7 +36,7 @@ notepad .env
 File `.env` nằm ở gốc repository, cùng cấp `compose.yaml`, bên ngoài `backend`. Giữ các cấu hình khác trong mẫu và điền những dòng sau. Các mật khẩu này là **ví dụ cho máy demo local**, có thể thay bằng giá trị riêng:
 
 ```properties
-SPRING_PROFILES_ACTIVE=local,starter
+SPRING_PROFILES_ACTIVE=local,starter,gemini
 POSTGRES_DB=motoshop
 POSTGRES_USER=motoshop
 POSTGRES_PASSWORD=MotoShopLocal2026
@@ -42,7 +52,7 @@ STARTER_ADMIN_PASSWORD=AdminDemo2026
 STARTER_CUSTOMER_PASSWORD=CustomerDemo2026
 SEED_DEMO_USERS=false
 SEED_DEMO_TRACKING=false
-CHAT_PROVIDER=none
+CHAT_PROVIDER=google-genai
 VECTOR_ENABLED=false
 COOKIE_SECURE=false
 CORS_ORIGINS=http://localhost:8080
@@ -95,6 +105,8 @@ Không cần nhập `.dump` PostgreSQL hoặc `.archive.gz` MongoDB để chạy
 
 **Vector đã sao lưu:** sau khi nạp catalog, profile `starter` nhập `data/starter/vector_store.sql` (442 vector sản phẩm, 768 chiều) khi bảng `vector_store` rỗng. Bảng đã có dữ liệu được giữ nguyên, không ghi đè hoặc tự bổ sung từ file. Bước nhập không cần API key/Gemini. File manifest `vector-store.properties` kiểm checksum catalog/SQL, model và số chiều; kiểm tra ID/tên/hãng/danh mục sau nhập, lỗi sẽ rollback lần nhập. Không bấm reindex toàn bộ nếu chỉ dùng dữ liệu starter không đổi. Xem [cách dùng và giới hạn bản sao lưu vector](docs/vector-search.md#starter-vector-snapshot).
 
+Trong lúc khởi tạo, việc lập chỉ mục theo sự kiện được tạm dừng và các sự kiện outbox giữ trạng thái chờ. Sau khi nhập vector lưu sẵn, các sự kiện không làm đổi nội dung/metadata được bỏ qua mà không tạo embedding lại. Thay đổi sản phẩm thật vẫn cập nhật chỉ mục; nút reindex toàn bộ vẫn có thể chủ động tạo lại embedding. Khi bật vector, backend gọi embedding một lần để kiểm tra số chiều và khi người dùng tìm kiếm/chat.
+
 **Lưu ý database cũ:** tên volume cố định là `motoshop-thymeleaf-starter-postgres-data` và `motoshop-thymeleaf-starter-mongo-data`. Clone sang thư mục khác trên cùng máy vẫn có thể dùng lại dữ liệu. Đổi `.env` không thay mật khẩu đã khởi tạo trong volume. Starter nạp danh mục lần đầu vào database trống. Với database đã hoàn tất bộ catalog cũ, bản cập nhật bổ sung đơn mua và đánh giá một lần, không đặt lại tồn kho hay xóa đơn của người dùng. Tài khoản `seller` mang quyền ADMIN cũ được đổi tên thành `admin` nếu chưa có `admin`, giữ ID, mật khẩu và liên kết dữ liệu. Nút Di chuyển xanh lọc danh mục `xe-dien`, không tìm tên sản phẩm bằng chữ “xe điện”.
 
 ## 4. Chạy ứng dụng
@@ -105,7 +117,7 @@ Không cần nhập `.dump` PostgreSQL hoặc `.archive.gz` MongoDB để chạy
 2. Chọn **JDK 21** cho Project SDK, Module SDK và Maven Runner JRE.
 3. Tạo cấu hình chạy main class `vn.motoshop.MotoShopApplication`.
 4. Working directory: **đường dẫn tuyệt đối đến thư mục `backend`**.
-5. Active profiles: **`local,starter`**. Nếu dùng cấu hình Application, đặt Program arguments `--spring.profiles.active=local,starter`.
+5. Active profiles: **`local,starter,gemini`**. Nếu dùng cấu hình Application, đặt Program arguments `--spring.profiles.active=local,starter,gemini`.
 6. Run và đợi log `Started MotoShopApplication`.
 
 Ứng dụng đọc `../.env` theo working directory `backend`. Không chọn profile `dev` cho dữ liệu starter vì profile này có dữ liệu demo cũ. Biến môi trường trong IntelliJ có thể ghi đè giá trị file.
@@ -117,14 +129,14 @@ Từ gốc repository:
 ```powershell
 java -version
 cd backend
-.\mvnw.cmd spring-boot:run "-Dspring-boot.run.profiles=local,starter"
+.\mvnw.cmd spring-boot:run "-Dspring-boot.run.profiles=local,starter,gemini"
 ```
 
 Hoặc đóng gói và chạy JAR, vẫn đứng tại `backend`:
 
 ```powershell
 .\mvnw.cmd clean package -DskipTests
-java -jar target/motoshop-0.0.1-SNAPSHOT.jar --spring.profiles.active=local,starter
+java -jar target/motoshop-0.0.1-SNAPSHOT.jar --spring.profiles.active=local,starter,gemini
 ```
 
 `-DskipTests` chỉ để đóng gói nhanh, không chứng minh test đạt. Linux/macOS dùng `cp .env.example .env` và `sh ./mvnw` thay Wrapper Windows.
@@ -206,7 +218,7 @@ Test tích hợp chỉ bật khi đủ TEST_DB_URL, TEST_DB_USERNAME, TEST_DB_PA
 
 ## 7. Tính năng tùy chọn
 
-**Chat Gemini:** đặt CHAT_PROVIDER=google-genai, GEMINI_API_KEY hợp lệ và GEMINI_CHAT_MODEL phù hợp tài khoản; khởi động lại backend với `local,starter`. Chat dùng công cụ tra sản phẩm được khi VECTOR_ENABLED=false. Tìm kiếm ngữ nghĩa cần cấu hình embedding/vector và reindex riêng theo [vector-search.md](docs/vector-search.md); bật chat không tự bật tìm kiếm vector. AI cần Internet và quota.
+**Chat Gemini:** đặt CHAT_PROVIDER=google-genai, GEMINI_API_KEY hợp lệ và GEMINI_CHAT_MODEL phù hợp tài khoản; mặc định `gemini-3.5-flash-lite` đã được kiểm tra cho chat và tạo bản nháp qua tool. Khởi động lại backend với `local,starter,gemini` sau khi sửa `.env`; kiểm tra biến môi trường trong IntelliJ nếu cấu hình vẫn bị ghi đè. Khả năng dùng từng model phụ thuộc tài khoản, quota và tình trạng dịch vụ. Chat dùng công cụ tra sản phẩm và chuẩn bị đơn được khi VECTOR_ENABLED=false. Tìm kiếm ngữ nghĩa cần cấu hình embedding/vector và reindex riêng theo [vector-search.md](docs/vector-search.md); bật chat không tự bật tìm kiếm vector. Chỉ CUSTOMER được chuẩn bị đơn qua chat; AI trả bản nháp để khách xác nhận trên biểu mẫu, không tự tạo đơn thật hoặc thu tiền. AI cần Internet và quota.
 
 **Cloudinary:** điền CLOUDINARY_CLOUD_NAME, CLOUDINARY_API_KEY, CLOUDINARY_API_SECRET, CLOUDINARY_FOLDER rồi khởi động lại. Để trống vẫn xem được ảnh minh họa local. Không đưa khóa thật lên Git.
 
@@ -260,3 +272,5 @@ SQL quản lý tài khoản, đơn, biến thể/màu, tồn kho và giao dịch
 Giới hạn: thu tiền mặt do quản trị xác nhận, chưa tích hợp cổng thanh toán/ngân hàng; tồn kho và số khung starter là dữ liệu minh họa. Session/giỏ guest ở bộ nhớ một instance. SQL/Mongo không có giao dịch nguyên tử xuyên hai DB. AI và tải ảnh cloud phụ thuộc dịch vụ ngoài.
 
 Tài liệu: [kiến trúc](docs/architecture.md), [phân bổ dữ liệu](docs/data-allocation.md), [tracking](docs/tracking.md), [đánh giá chatbot](docs/chatbot-eval.md). Biên bản cũ trong docs ghi kết quả phiên bản trước, không đại diện kết quả test checkout mới clone.
+
+Vector được bật sẵn trong cấu hình setup: VECTOR_ENABLED=true, VECTOR_INDEX_ON_STARTUP=false. Backend nạp 442 vector từ file có sẵn; không tạo lại cả bộ mỗi lần chạy. Embedding dùng gemini-embedding-001, 768 chiều. Flash-Lite dùng thinking MINIMAL và tối đa 768 token phản hồi; có thể đổi bằng GEMINI_THINKING_LEVEL và GEMINI_MAX_OUTPUT_TOKENS. RAG lấy tối đa 3 đoạn tham khảo, mỗi đoạn 1.800 ký tự. Cấu hình EMBEDDING_PROVIDER=google-genai trong .env cũng tạo model embedding khi IntelliJ vẫn dùng local,starter; profile mặc định từ setup là local,starter,gemini. Active profiles/VM options hoặc biến môi trường đặt riêng trong IntelliJ có thể ghi đè file .env.

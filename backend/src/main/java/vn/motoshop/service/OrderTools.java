@@ -36,6 +36,7 @@ public class OrderTools {
   }
 
   @Tool(
+      returnDirect = true,
       description =
           "Chuẩn bị báo giá đặt hàng từ các productId, variantId và số lượng khách đã chọn rõ. Nếu"
               + " chưa rõ phiên bản/màu/kích cỡ, hỏi lại. Không tạo đơn, không thu tiền. Khách phải"

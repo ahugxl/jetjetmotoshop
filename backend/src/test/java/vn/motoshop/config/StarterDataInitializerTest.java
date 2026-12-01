@@ -30,6 +30,7 @@ class StarterDataInitializerTest {
   FindIterable<Document> found = mock(FindIterable.class);
   StarterDataInitializer initializer;
   StarterVectorInitializer starterVectors = mock(StarterVectorInitializer.class);
+  ProductIndexer productIndexer = mock(ProductIndexer.class);
   String checksum;
 
   @BeforeEach
@@ -51,6 +52,7 @@ class StarterDataInitializerTest {
             mock(PasswordEncoder.class),
             mock(OrderService.class),
             starterVectors,
+            productIndexer,
             mock(ReviewService.class),
             mock(OrderItemRepository.class),
             mock(vn.motoshop.mongo.ReviewRepository.class),
@@ -80,6 +82,10 @@ class StarterDataInitializerTest {
     JsonNode report =
         new ObjectMapper().readTree(root.resolve(".runtime/starter-ready.json").toFile());
     verify(starterVectors).restore(root);
+    org.mockito.InOrder order = inOrder(productIndexer, starterVectors);
+    order.verify(productIndexer).pauseForStarter();
+    order.verify(starterVectors).restore(root);
+    order.verify(productIndexer).resumeAfterStarter();
     assertThat(report.path("products").asInt()).isEqualTo(442);
     assertThat(report.path("stockDrifts").asInt()).isZero();
     verifyNoInteractions(users, catalog, stock);

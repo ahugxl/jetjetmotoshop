@@ -79,6 +79,7 @@ class ChatIntegrationTest {
   @Autowired ChatMemoryMongoRepository memory;
   @Autowired ChatOwnership ownership;
   @Autowired vn.motoshop.service.ProductTools productTools;
+  @Autowired org.springframework.jdbc.core.JdbcTemplate sql;
   final JsonMapper json = JsonMapper.builder().build();
 
   record Guest(UUID anonymous, Cookie cookie) {}
@@ -155,7 +156,7 @@ class ChatIntegrationTest {
     assertThat(options.getToolCallbacks())
         .extracting(t -> t.getToolDefinition().name())
         .contains("searchProducts", "getProductDetail", "compareProducts", "checkStock")
-        .doesNotContain("getMyOrders");
+        .doesNotContain("getMyOrders", "prepareOrder");
     assertThat(
             model.prompts.stream()
                 .anyMatch(
@@ -169,6 +170,25 @@ class ChatIntegrationTest {
                 .first()
                 .getList("tools", String.class))
         .contains("searchProducts");
+  }
+
+  @Test
+  void preparedOrderEndsTheModelLoopAndReturnsConfirmationLinkEvent() throws Exception {
+    User buyer = user();
+    Long variantId = sql.queryForObject(
+        "select id from product_variant where product_id=1 and active=true and stock_quantity>0 order by id limit 1",
+        Long.class);
+    Integer before = sql.queryForObject("select stock_quantity from product_variant where id=?", Integer.class, variantId);
+    model.mode = "prepare-order";
+    model.orderArguments = "{\"items\":[{\"productId\":1,\"variantId\":" + variantId + ",\"quantity\":1}]}";
+    Reply reply = chat(buyer, null, null, "Tôi muốn mua xe đã chọn, chuẩn bị bản nháp", "192.0.2.205");
+    assertThat(reply.text()).contains("order-draft", "done", "bản nháp báo giá")
+        .doesNotContain("event:error", "event: error");
+    assertThat(model.prompts).hasSize(1);
+    assertThat(sql.queryForObject("select count(*) from chat_order_draft where user_id=? and confirmed_order_id is null",
+        Long.class, buyer.getId())).isEqualTo(1L);
+    assertThat(sql.queryForObject("select stock_quantity from product_variant where id=?", Integer.class, variantId))
+        .isEqualTo(before);
   }
 
   @Test
@@ -412,7 +432,7 @@ class ChatIntegrationTest {
               invocation -> {
                 SearchRequest request =
                     (org.springframework.ai.vectorstore.SearchRequest) invocation.getArgument(0);
-                if (request.getTopK() != 5)
+                if (request.getTopK() != 3)
                   return List.of(
                       Document.builder()
                           .id(UUID.randomUUID().toString())
@@ -448,6 +468,7 @@ class ChatIntegrationTest {
 
     final List<Prompt> prompts = new CopyOnWriteArrayList<>();
     volatile String mode = "normal";
+    volatile String orderArguments;
 
     public ChatResponse call(Prompt prompt) {
       return response(prompt);
@@ -467,7 +488,10 @@ class ChatIntegrationTest {
           prompt.getInstructions().stream().anyMatch(m -> m instanceof ToolResponseMessage);
       if (!toolReply || mode.equals("loop")) {
         String tool = null, args = null;
-        if (mode.equals("loop")) {
+        if (mode.equals("prepare-order")) {
+          tool = "prepareOrder";
+          args = orderArguments;
+        } else if (mode.equals("loop")) {
           tool = "getProductDetail";
           args = "{\"productId\":1}";
         } else if (q.contains("40 triệu")) {

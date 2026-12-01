@@ -65,7 +65,7 @@ public class IndexingService {
                     Boolean.class,
                     DocumentIds.of("product-" + p.getId())))) continue;
         try {
-          retry(() -> productIndexer.index(p.getId()));
+          retry(() -> productIndexer.reindex(p.getId()));
         } catch (RuntimeException ex) {
           String status =
               ex instanceof com.google.genai.errors.ApiException provider
@@ -116,7 +116,7 @@ public class IndexingService {
 
   @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
   public synchronized void changed(ProductChangedEvent event) {
-    if (properties.isEnabled())
+    if (properties.isEnabled() && !productIndexer.isStarterLoading())
       try {
         productIndexer.index(event.productId());
       } catch (RuntimeException ex) {

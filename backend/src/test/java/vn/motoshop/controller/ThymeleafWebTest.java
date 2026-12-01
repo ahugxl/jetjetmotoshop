@@ -839,4 +839,31 @@ class ThymeleafWebTest {
         .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
     assertThat(html).contains("Nguyễn Minh Thành", "12.000.000", "/admin/orders/13");
   }
+
+  @Test
+  void highValueChatDraftPreselectsPickup() throws Exception {
+    UUID id = UUID.randomUUID();
+    ChatOrderService.View draft = new ChatOrderService.View(id, Instant.now().plusSeconds(900),
+        new ChatOrderService.Quote(List.of(), new BigDecimal("30000000"), BigDecimal.ZERO, true),
+        null, "Nhận tại cửa hàng");
+    when(chatOrders.pending()).thenReturn(List.of(draft));
+    String html = mvc.perform(get("/account/chat-orders/" + id).with(user(customer)))
+        .andExpect(status().isOk())
+        .andExpect(model().attribute("form", org.hamcrest.Matchers.hasProperty(
+            "fulfillmentMethod", org.hamcrest.Matchers.is("PICKUP"))))
+        .andReturn().getResponse().getContentAsString();
+    assertThat(html).contains("Xác nhận thành đơn hàng", "highValueAcknowledged");
+  }
+
+  @Test
+  void accessoryChatDraftAllowsDelivery() throws Exception {
+    UUID id = UUID.randomUUID();
+    ChatOrderService.View draft = new ChatOrderService.View(id, Instant.now().plusSeconds(900),
+        new ChatOrderService.Quote(List.of(), BigDecimal.TEN, BigDecimal.ZERO, false), null, "Tiền mặt");
+    when(chatOrders.pending()).thenReturn(List.of(draft));
+    mvc.perform(get("/account/chat-orders/" + id).with(user(customer)))
+        .andExpect(status().isOk())
+        .andExpect(model().attribute("form", org.hamcrest.Matchers.hasProperty(
+            "fulfillmentMethod", org.hamcrest.Matchers.is("DELIVERY"))));
+  }
 }

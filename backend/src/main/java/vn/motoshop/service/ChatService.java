@@ -25,6 +25,9 @@ import vn.motoshop.security.ShopPrincipal;
 
 @Service
 public class ChatService {
+  private static final String DRAFT_READY =
+      "Đã chuẩn bị bản nháp báo giá. Bạn bấm nút bên dưới để kiểm tra sản phẩm, giá và xác nhận."
+          + " Chưa tạo đơn hàng, chưa giữ tồn kho và chưa thu tiền.";
   private static final org.slf4j.Logger log =
       org.slf4j.LoggerFactory.getLogger(ChatService.class);
   private final ObjectProvider<ChatModel> models;
@@ -133,6 +136,7 @@ public class ChatService {
                 .content()
                 .onErrorResume(
                     ex -> {
+                      if (turn.orderDraft != null) return Flux.just(DRAFT_READY);
                       if (turn.calls.get() >= maxTools) return Flux.error(ex);
                       Throwable cause = ex;
                       while (cause.getCause() != null && cause.getCause() != cause)
@@ -158,6 +162,10 @@ public class ChatService {
             (part, sink) -> {
               if (blocked.get()) return;
               String text = part;
+              if (turn.orderDraft != null) {
+                text = DRAFT_READY;
+                blocked.set(true);
+              }
               if (money && turn.tools.isEmpty() && refusal == null) {
                 text =
                     "Tôi chưa xác minh được giá hoặc tồn kho hiện tại. Bạn vui lòng xem trang sản"

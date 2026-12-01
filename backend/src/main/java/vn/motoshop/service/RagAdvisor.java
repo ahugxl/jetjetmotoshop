@@ -44,7 +44,7 @@ public class RagAdvisor implements BaseAdvisor {
           vector.similaritySearch(
               SearchRequest.builder()
                   .query(request.prompt().getUserMessage().getText())
-                  .topK(5)
+                  .topK(3)
                   .similarityThreshold(0.4)
                   .filterExpression(filter)
                   .build());
@@ -63,8 +63,9 @@ public class RagAdvisor implements BaseAdvisor {
               Objects.toString(doc.getMetadata().get("productId"), doc.getId()));
       String title = Objects.toString(doc.getMetadata().get("title"), source);
       turn.sources.add(title + " (" + source + ")");
-      data.add(
-          Map.of("source", source, "title", title, "text", Objects.toString(doc.getText(), "")));
+      String text = Objects.toString(doc.getText(), "");
+      data.add(Map.of("source", source, "title", title,
+          "text", text.substring(0, Math.min(1800, text.length()))));
     }
     ArrayList<Message> messages = new ArrayList<Message>(request.prompt().getInstructions());
     UserMessage original = request.prompt().getUserMessage();

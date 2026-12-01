@@ -408,7 +408,9 @@
           }
           if (kind === "order-draft" && value.draft) {
             const link = document.createElement("a");
-            link.href = "/account/chat-orders";
+            link.href = value.draft.id
+              ? "/account/chat-orders/" + encodeURIComponent(value.draft.id)
+              : "/account/chat-orders";
             link.textContent = "Xem dự thảo đơn hàng và xác nhận";
             link.className = "chat-order-link";
             output.append(link);
