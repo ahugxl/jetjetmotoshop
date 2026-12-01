@@ -84,7 +84,7 @@ public class StarterDataInitializer implements ApplicationRunner {
     if (sql.queryForObject("select count(*) from orders", Long.class) != 0)
       throw new IllegalStateException(
           "Orders exist in an unfinished setup; refusing to reset stock");
-    User admin = account("seller", "ROLE_ADMIN", "Quản lý chạy thử", adminPassword);
+    User admin = account("admin", "ROLE_ADMIN", "Quản lý chạy thử", adminPassword);
     account("customer", "ROLE_CUSTOMER", "Khách chạy thử", customerPassword);
     org.springframework.security.core.context.SecurityContext previous = SecurityContextHolder.getContext();
     org.springframework.security.core.context.SecurityContext context = SecurityContextHolder.createEmptyContext();

@@ -142,10 +142,10 @@ Sau lần nạp starter thành công trên database trống:
 
 | Đăng nhập | Quyền | Mật khẩu |
 |---|---|---|
-| `seller` | ADMIN, giữ tên tài khoản cũ của starter | STARTER_ADMIN_PASSWORD, ví dụ `AdminDemo2026` |
+| `admin` | ADMIN | STARTER_ADMIN_PASSWORD, ví dụ `AdminDemo2026` |
 | `customer` | CUSTOMER | STARTER_CUSTOMER_PASSWORD, ví dụ `CustomerDemo2026` |
 
-Bản hiện tại có hai vai trò CUSTOMER/ADMIN. Đổi biến mật khẩu starter sau khi đã nạp không tự đổi mật khẩu tài khoản hiện có.
+Bản hiện tại có hai vai trò CUSTOMER/ADMIN. Database đã nạp trước thay đổi tên vẫn giữ tài khoản `seller` có quyền ADMIN; sửa seed không tự đổi tài khoản đang có. Đổi biến mật khẩu starter sau khi đã nạp không tự đổi mật khẩu tài khoản hiện có.
 
 ## 5. Tài liệu API: Swagger/OpenAPI
 
@@ -181,7 +181,7 @@ Checklist sau cài đặt:
 
 - Trang chủ có sản phẩm và ảnh minh họa; tìm kiếm từ khóa, lọc và xem chi tiết được.
 - Đăng nhập customer, thêm giỏ và đặt hàng theo tồn kho.
-- Đăng nhập seller, mở trang quản trị sản phẩm, đơn và kho.
+- Đăng nhập admin, mở trang quản trị sản phẩm, đơn và kho.
 - Health UP; Swagger/OpenAPI truy cập được.
 
 Đây là checklist dành cho người cài, không phải tuyên bố đã nghiệm thu trên mọi máy mới.
