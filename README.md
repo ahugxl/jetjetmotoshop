@@ -93,7 +93,7 @@ Compose chạy PostgreSQL `pgvector/pgvector:pg16` và MongoDB `mongo:8.0`. Trê
 
 Không cần nhập `.dump` PostgreSQL hoặc `.archive.gz` MongoDB để chạy demo.
 
-**Lưu ý database cũ:** tên volume cố định là `motoshop-thymeleaf-starter-postgres-data` và `motoshop-thymeleaf-starter-mongo-data`. Clone sang thư mục khác trên cùng máy vẫn có thể dùng lại dữ liệu. Đổi `.env` không thay mật khẩu đã khởi tạo trong volume. Starter dành cho database trống, không dùng để ghi đè dữ liệu đang có. V22 chuyển tài khoản SELLER cũ thành ADMIN và thu hồi refresh token tương ứng. Kiểm tra lịch sử Flyway và dữ liệu trước khi chạy bản mới với database cũ.
+**Lưu ý database cũ:** tên volume cố định là `motoshop-thymeleaf-starter-postgres-data` và `motoshop-thymeleaf-starter-mongo-data`. Clone sang thư mục khác trên cùng máy vẫn có thể dùng lại dữ liệu. Đổi `.env` không thay mật khẩu đã khởi tạo trong volume. Starter dành cho database trống, không dùng để ghi đè dữ liệu đang có. Kiểm tra lịch sử Flyway và dữ liệu trước khi chạy bản mới với database cũ.
 
 ## 4. Chạy ứng dụng
 
@@ -145,7 +145,7 @@ Sau lần nạp starter thành công trên database trống:
 | `admin` | ADMIN | STARTER_ADMIN_PASSWORD, ví dụ `AdminDemo2026` |
 | `customer` | CUSTOMER | STARTER_CUSTOMER_PASSWORD, ví dụ `CustomerDemo2026` |
 
-Bản hiện tại có hai vai trò CUSTOMER/ADMIN. Database đã nạp trước thay đổi tên vẫn giữ tài khoản `seller` có quyền ADMIN; sửa seed không tự đổi tài khoản đang có. Đổi biến mật khẩu starter sau khi đã nạp không tự đổi mật khẩu tài khoản hiện có.
+Bản hiện tại có hai vai trò CUSTOMER/ADMIN. Đổi biến mật khẩu starter sau khi đã nạp không tự đổi mật khẩu tài khoản hiện có.
 
 ## 5. Tài liệu API: Swagger/OpenAPI
 
