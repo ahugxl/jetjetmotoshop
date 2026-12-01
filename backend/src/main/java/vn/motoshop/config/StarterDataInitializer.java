@@ -42,6 +42,7 @@ public class StarterDataInitializer implements ApplicationRunner {
   private final JdbcTemplate sql;
   private final PasswordEncoder passwords;
   private final OrderService orderService;
+  private final StarterVectorInitializer starterVectors;
   private final ReviewService reviewService;
   private final OrderItemRepository orderItems;
   private final vn.motoshop.mongo.ReviewRepository reviews;
@@ -75,6 +76,7 @@ public class StarterDataInitializer implements ApplicationRunner {
       seedPurchasedReviews(file);
       states.updateOne(new Document("_id", "starter-catalog-v1"),
           new Document("$set", new Document("checksum", hash)));
+      starterVectors.restore(root);
       report(root);
       return;
     }
@@ -221,6 +223,7 @@ public class StarterDataInitializer implements ApplicationRunner {
           new Document("_id", "starter-catalog-v1"),
           new Document("$set", new Document("status", "DONE")));
       seedPurchasedReviews(file);
+      starterVectors.restore(root);
       report(root);
     } finally {
       SecurityContextHolder.setContext(previous);

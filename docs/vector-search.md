@@ -57,3 +57,19 @@ Unit ranker kiểm profile làm thay thứ tự, score âm, stock/status/purchas
 Lượt Gemini thật dùng DB Docker localhost riêng motoshop_gemini_dev / Mongo cùng tên, port 8083, profile dev,gemini, 768 chiều. Không chạm Supabase/Atlas. 70 product document + 12 article chunk = 82 vector, min/max vector_dims=768. Hai query tiếng Việt đã được gọi thật và có kết quả liên quan; xem phase-5-validation.md cho ID/score và giới hạn. Dữ liệu demo hư cấu, không phải thông số hãng.
 
 Nguồn: [Spring AI Gemini 2.0](https://docs.spring.io/spring-ai/reference/2.0/api/embeddings/google-genai-embeddings-text.html), [PgVectorStore](https://docs.spring.io/spring-ai/reference/2.0/api/vectordbs/pgvector.html), [Google model lifecycle](https://ai.google.dev/gemini-api/docs/whats-new-gemini-3.5), [Supabase HNSW](https://supabase.com/docs/guides/ai/vector-indexes/hnsw-indexes). Header docs 2.0 còn RC cũ; API/property được đối chiếu source artifact 2.0.3 để tránh trộn nhánh 2.1.
+
+
+<a id="starter-vector-snapshot"></a>
+## Nạp vector sao lưu cùng starter
+
+`data/starter/vector_store.sql` chứa 442 câu INSERT với embedding 768 chiều được lấy từ bản dump PostgreSQL do người dùng cung cấp (`D:/test/jetjetmotoshop/vector_store.sql`). Bản dump gốc được giữ nguyên. File trong starter chỉ giữ dữ liệu INSERT; bỏ lệnh psql `\restrict`/`\unrestrict`, SET và search_path; dùng bảng không kèm public để tôn trọng schema của connection hiện tại. Không thêm migration và không chạy script trên database ứng dụng trong quá trình phát triển thay đổi này.
+
+Luồng: Flyway tạo bảng → `StarterDataInitializer` nạp/kiểm catalog và đánh giá mẫu → `StarterVectorInitializer.restore` khoá bảng, chỉ nhập nếu rỗng → kiểm số lượng, model/số chiều, checksum, quan hệ ID/tên/hãng/danh mục/loại/trạng thái và UUID document → commit. Script hoặc kiểm tra bị lỗi thì transaction nhập vector rollback; catalog đã seed trước đó không bị xoá. Lần khởi động kế tiếp có thể thử nhập lại. Nếu bảng đã có dù chỉ một mục, giữ nguyên và ghi log bỏ qua; dùng API `onlyMissing=true` nếu chủ động muốn bổ sung qua embedding.
+
+Khôi phục offline: chạy `local,starter` với `VECTOR_ENABLED=false`, `VECTOR_INDEX_ON_STARTUP=false`. Việc nạp snapshot không phụ thuộc VectorStore bean hoặc API key. Sau đó, để dùng tìm kiếm/chat vector, bật `VECTOR_ENABLED=true`, cấu hình Gemini và chạy `local,starter,gemini`. Giữ `VECTOR_INDEX_ON_STARTUP=false` để không tự reindex khi bảng trống ngoài ý muốn. Trên bảng đã có dữ liệu, tiến trình startup index hiện tại cũng không chạy lại toàn bộ.
+
+Manifest đặt model dự kiến là `gemini-embedding-001` theo cấu hình nguồn; SQL dump không tự ghi hoặc chứng minh danh tính model. Không dùng snapshot với model khác dù cùng số chiều. Tìm kiếm mới vẫn tốn embedding câu hỏi; chat vẫn gọi model; `VectorConfig` hiện có một lượt embedding kiểm tra số chiều khi khởi tạo. Snapshot chỉ tránh embedding lại toàn bộ danh mục.
+
+Không chép một dump mới đè vào starter mà giữ manifest cũ. Khi xuất lại phải giữ đúng catalog tương ứng, chuẩn hoá file chỉ chứa INSERT vào `vector_store`, kiểm số chiều/model và cập nhật SHA-256/rows trong `vector-store.properties`. Checksum tính UTF-8 sau khi chuẩn hoá CRLF thành LF, nên clone Windows không gây sai checksum chỉ vì xuống dòng. File snapshot SQL còn được giữ LF bằng `.gitattributes`. Nếu danh mục/ID đã thay đổi, xuất bộ snapshot phù hợp hoặc reindex chủ động; không tắt kiểm tra để ép nạp.
+
+Log thành công: `Starter vector: nạp thành công 442 mục đã sao lưu`. Khi đã có dữ liệu: `Starter vector: đã có ... mục, giữ nguyên và bỏ qua sao lưu`.

@@ -93,6 +93,8 @@ Compose chạy PostgreSQL `pgvector/pgvector:pg16` và MongoDB `mongo:8.0`. Trê
 
 Không cần nhập `.dump` PostgreSQL hoặc `.archive.gz` MongoDB để chạy demo.
 
+**Vector đã sao lưu:** sau khi nạp catalog, profile `starter` nhập `data/starter/vector_store.sql` (442 vector sản phẩm, 768 chiều) khi bảng `vector_store` rỗng. Bảng đã có dữ liệu được giữ nguyên, không ghi đè hoặc tự bổ sung từ file. Bước nhập không cần API key/Gemini. File manifest `vector-store.properties` kiểm checksum catalog/SQL, model và số chiều; kiểm tra ID/tên/hãng/danh mục sau nhập, lỗi sẽ rollback lần nhập. Không bấm reindex toàn bộ nếu chỉ dùng dữ liệu starter không đổi. Xem [cách dùng và giới hạn bản sao lưu vector](docs/vector-search.md#starter-vector-snapshot).
+
 **Lưu ý database cũ:** tên volume cố định là `motoshop-thymeleaf-starter-postgres-data` và `motoshop-thymeleaf-starter-mongo-data`. Clone sang thư mục khác trên cùng máy vẫn có thể dùng lại dữ liệu. Đổi `.env` không thay mật khẩu đã khởi tạo trong volume. Starter nạp danh mục lần đầu vào database trống. Với database đã hoàn tất bộ catalog cũ, bản cập nhật bổ sung đơn mua và đánh giá một lần, không đặt lại tồn kho hay xóa đơn của người dùng. Tài khoản `seller` mang quyền ADMIN cũ được đổi tên thành `admin` nếu chưa có `admin`, giữ ID, mật khẩu và liên kết dữ liệu. Nút Di chuyển xanh lọc danh mục `xe-dien`, không tìm tên sản phẩm bằng chữ “xe điện”.
 
 ## 4. Chạy ứng dụng

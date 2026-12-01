@@ -29,6 +29,7 @@ class StarterDataInitializerTest {
   MongoCollection<Document> states = mock(MongoCollection.class);
   FindIterable<Document> found = mock(FindIterable.class);
   StarterDataInitializer initializer;
+  StarterVectorInitializer starterVectors = mock(StarterVectorInitializer.class);
   String checksum;
 
   @BeforeEach
@@ -49,6 +50,7 @@ class StarterDataInitializerTest {
             sql,
             mock(PasswordEncoder.class),
             mock(OrderService.class),
+            starterVectors,
             mock(ReviewService.class),
             mock(OrderItemRepository.class),
             mock(vn.motoshop.mongo.ReviewRepository.class),
@@ -77,6 +79,7 @@ class StarterDataInitializerTest {
     initializer.run(null);
     JsonNode report =
         new ObjectMapper().readTree(root.resolve(".runtime/starter-ready.json").toFile());
+    verify(starterVectors).restore(root);
     assertThat(report.path("products").asInt()).isEqualTo(442);
     assertThat(report.path("stockDrifts").asInt()).isZero();
     verifyNoInteractions(users, catalog, stock);

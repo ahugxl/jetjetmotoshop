@@ -1,2 +1,6 @@
 /mvnw text eol=lf
 *.cmd text eol=crlf
+
+# Keep the starter vector SQL readable and stable across checkouts.
+/data/starter/vector_store.sql text eol=lf
+/data/starter/vector-store.properties text eol=lf
