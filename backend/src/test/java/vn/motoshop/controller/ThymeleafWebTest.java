@@ -45,6 +45,7 @@ import vn.motoshop.service.TrackingService;
       CartPageController.class,
       OrderPageController.class,
       FeedbackController.class,
+      vn.motoshop.api.admin.MediaController.class,
       AdminPageController.class,
       ProductPageController.class,
       TrackingController.class,
@@ -62,6 +63,9 @@ class ThymeleafWebTest {
   @Autowired MockMvc mvc;
   @Autowired org.springframework.security.crypto.password.PasswordEncoder encoder;
   @MockitoBean ProductFacade products;
+  @MockitoBean InventoryPageService inventory;
+  @MockitoBean QuoteRequestService quoteRequests;
+  @MockitoBean PromotionDisplayService promotionDisplay;
   @MockitoBean ReferenceService references;
   @MockitoBean ReviewService reviews;
   @MockitoBean SemanticSearchService search;
@@ -112,7 +116,11 @@ class ThymeleafWebTest {
     when(storeBusiness.ledger(anyLong())).thenReturn(List.of());
     when(storeBusiness.vehiclesForOrder(anyLong())).thenReturn(List.of());
     when(commerce.vehicles()).thenReturn(List.of());
-    when(commerce.choices()).thenReturn(Map.of("variants", List.of()));
+    when(inventory.search(anyString(),anyString(),anyBoolean(),anyInt())).thenReturn(new InventoryPageService.Listing(List.of(),0,0,0));
+    when(inventory.productNames(anyCollection())).thenReturn(Map.of());
+    when(quoteRequests.inbox()).thenReturn(List.of());when(quoteRequests.mine()).thenReturn(List.of());when(quoteRequests.offers()).thenReturn(List.of());
+    when(promotionDisplay.products(anyList())).thenReturn(Map.of());
+    when(commerce.choices()).thenReturn(Map.of("variants", List.of(), "products", List.of(), "customers", List.of(), "vehicles", List.of()));
     when(businessQueries.admin(anyString(), anyInt())).thenReturn(List.of());
     when(referenceAdmin.list(anyString())).thenReturn(List.of());
     when(userDetails.loadUserByUsername("customer1")).thenReturn(customer);
@@ -188,6 +196,7 @@ class ThymeleafWebTest {
         .thenReturn(new PageResponse<>(List.of(ref), 0, 100, 1, 1));
     when(references.categories(anyInt(), anyInt()))
         .thenReturn(new PageResponse<>(List.of(ref), 0, 100, 1, 1));
+    when(reviews.canReview(anyLong())).thenReturn(true);
     when(reviews.list(anyLong(), anyInt(), anyInt()))
         .thenReturn(new PageResponse<>(List.of(), 0, 20, 0, 0));
     when(cart.get())
@@ -323,7 +332,7 @@ class ThymeleafWebTest {
                 .with(csrf())
                 .param("rating", "5")
                 .param("content", "Ảnh xe đã nhận"))
-        .andExpect(redirectedUrl("/products/1"));
+        .andExpect(redirectedUrl("/products/1#reviews"));
     verify(reviews)
         .create(
             eq(1L),
@@ -430,7 +439,8 @@ class ThymeleafWebTest {
       mvc.perform(get(path).with(user("legacy").roles("SELLER"))).andExpect(status().isForbidden());
     }
     String html = mvc.perform(get("/admin").with(user("admin").roles("ADMIN"))).andReturn().getResponse().getContentAsString();
-    assertThat(html).contains("href=\"/admin/users\"", "href=\"/admin/analytics\"", "action=\"/admin/reindex\"");
+    assertThat(html).contains("href=\"/admin/users\"", "href=\"/admin/analytics\"", "href=\"/admin/business/quotes\"")
+        .doesNotContain("action=\"/admin/reindex\"", "href=\"/admin/business/ai-audit\"");
   }
 
   @Test
@@ -539,6 +549,8 @@ class ThymeleafWebTest {
             post("/admin/products/save")
                 .with(user("seller").roles("ADMIN"))
                 .with(csrf())
+                .param("thumbnailUrl", "https://res.cloudinary.com/example/image/upload/helmet.png")
+                .param("description", "Mũ bảo hiểm có thông tin đầy đủ")
                 .param("sku", "NEW-HELMET")
                 .param("name", "Mũ mới")
                 .param("slug", "mu-moi")
@@ -685,7 +697,7 @@ class ThymeleafWebTest {
                 .with(csrf())
                 .param("rating", "5")
                 .param("content", "Sản phẩm tốt"))
-        .andExpect(redirectedUrl("/products/1"));
+        .andExpect(redirectedUrl("/products/1#reviews"));
     verify(reviews)
         .create(
             eq(1L),
@@ -708,10 +720,10 @@ class ThymeleafWebTest {
     }
     for (String path :
         List.of(
-            "/admin/business/variants",
+            "/admin/business/inventory",
             "/admin/business/returns",
             "/admin/business/warranties",
-            "/admin/business/outbox")) {
+            "/admin/business/quotes", "/admin/business/promotions", "/admin/business/prices")) {
       mvc.perform(get(path).with(user("seller").roles("ADMIN")))
           .andExpect(status().isOk())
           .andExpect(content().contentTypeCompatibleWith("text/html"));
@@ -745,19 +757,19 @@ class ThymeleafWebTest {
   }
 
   @Test
-  void orderPageOffersOnlyNextStatesAndCollectsCumulativeCash() throws Exception {
+  void orderPageOffersOnlyNextStatesAndCollectsOnlyAdditionalCash() throws Exception {
     managementOrder("NEW", "DELIVERY", "20");
     when(storeBusiness.vehiclesForOrder(1L)).thenReturn(List.of(
         new StoreBusinessService.OrderVehicle(51L,12L,"FRAME-RED","ENGINE-RED","AVAILABLE",null),
         new StoreBusinessService.OrderVehicle(52L,99L,"OTHER-FRAME","OTHER-ENGINE","AVAILABLE",null)));
     String html = mvc.perform(get("/admin/orders/1").with(user("admin").roles("ADMIN")))
         .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
-    assertThat(html).contains("value=\"CONFIRMED\"", "value=\"CANCELLED\"", "name=\"amount\"", "min=\"20.01\"", "max=\"100\"", "FRAME-RED", "/admin/orders/1/assign-vehicle")
+    assertThat(html).contains("value=\"CONFIRMED\"", "value=\"CANCELLED\"", "name=\"amount\"", "min=\"1\"", "max=\"80\"", "value=\"80\"", "FRAME-RED", "/admin/orders/1/assign-vehicle")
         .doesNotContain("value=\"DONE\"", "value=\"SHIPPING\"", "OTHER-FRAME", "/orders/1/failure", "/orders/1/receive-failed", "/orders/1/inspect-failed");
     mvc.perform(post("/admin/business/orders/1/cash").with(user("admin").roles("ADMIN")).with(csrf())
         .param("amount","60").param("expectedReceived","20"))
         .andExpect(redirectedUrl("/admin/orders/1")).andExpect(flash().attributeExists("message"));
-    verify(storeBusiness).confirmCash(1L,new BigDecimal("60"),new BigDecimal("20"));
+    verify(storeBusiness).collectCash(1L,new BigDecimal("60"),new BigDecimal("20"));
   }
 
   @Test
@@ -788,7 +800,7 @@ class ThymeleafWebTest {
         .doesNotContain("/orders/1/cash", "name=\"status\"", "/orders/1/assign-vehicle");
     mvc.perform(post("/admin/business/orders/1/cash").with(user("admin").roles("ADMIN")).with(csrf()).param("amount","-1"))
         .andExpect(redirectedUrl("/admin/orders/1")).andExpect(flash().attributeExists("error"));
-    verify(storeBusiness,never()).confirmCash(anyLong(),any(),any());
+    verify(storeBusiness,never()).collectCash(anyLong(),any(),any());
   }
 
   @Test
@@ -887,5 +899,319 @@ class ThymeleafWebTest {
         .andExpect(status().isOk())
         .andExpect(model().attribute("form", org.hamcrest.Matchers.hasProperty(
             "fulfillmentMethod", org.hamcrest.Matchers.is("DELIVERY"))));
+  }
+
+  @Test
+  void removedAdminScreensAreNotExposedInNavigationOrAsPages() throws Exception {
+    String html = mvc.perform(get("/admin/business/inventory").with(user("admin").roles("ADMIN")))
+        .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+    for (String resource : List.of("reviews", "outbox", "media", "ai-audit")) {
+      assertThat(html).doesNotContain("href=\"/admin/business/" + resource + "\"");
+      mvc.perform(get("/admin/business/" + resource).with(user("admin").roles("ADMIN")))
+          .andExpect(status().isNotFound());
+    }
+  }
+
+  @Test
+  void promotionEditUsesSavedFieldsAndNamedProductChoices() throws Exception {
+    Map<String,Object> promotion = new HashMap<>();
+    promotion.put("id", 7L); promotion.put("product_id", 1L);
+    promotion.put("name", "Ưu đãi cuối tuần"); promotion.put("type", "PERCENTAGE");
+    promotion.put("discount_value", BigDecimal.TEN); promotion.put("active", true);
+    promotion.put("product_name", "Honda Vision");
+    promotion.put("start_at", java.sql.Timestamp.from(Instant.parse("2026-12-01T00:00:00Z")));
+    promotion.put("end_at", java.sql.Timestamp.from(Instant.parse("2026-12-10T00:00:00Z")));
+    when(businessQueries.admin(eq("promotions"), anyInt())).thenReturn(List.of(promotion));
+    when(commerce.choices()).thenReturn(Map.of("products", List.of(Map.of("id",1L,"name","Honda Vision")),
+        "variants",List.of(),"customers",List.of()));
+    String html = mvc.perform(get("/admin/business/promotions").with(user("admin").roles("ADMIN")))
+        .andExpect(status().isOk()).andExpect(view().name("admin/promotions"))
+        .andReturn().getResponse().getContentAsString();
+    assertThat(html).contains("Chương trình khuyến mãi", "Honda Vision", "Lưu thay đổi", "2026-12-01T07:00")
+        .doesNotContain("Mã cần sửa", "<h2>promotions</h2>");
+  }
+
+  @Test
+  void profitUsesNamedFiguresAndSelectedDateRange() throws Exception {
+    when(commerce.profit(any(),any())).thenReturn(Map.of("net_sales",new BigDecimal("1200000"),
+        "known_cost",new BigDecimal("800000"),"unknown_cost_lines",0L,"complete",true,"profit",new BigDecimal("400000")));
+    String html = mvc.perform(get("/admin/business/profit").param("from","2026-12-01").param("to","2026-12-03")
+        .with(user("admin").roles("ADMIN"))).andExpect(status().isOk())
+        .andReturn().getResponse().getContentAsString();
+    assertThat(html).contains("Lợi nhuận gộp", "400.000 ₫").doesNotContain("net_sales", "unknown_cost_lines");
+    verify(commerce).profit(Instant.parse("2026-11-30T17:00:00Z"),Instant.parse("2026-12-03T17:00:00Z"));
+  }
+
+  @Test
+  void invalidPromotionReturnsToFormWithReadableError() throws Exception {
+    mvc.perform(post("/admin/business/promotions").with(user("admin").roles("ADMIN")).with(csrf())
+        .param("productId","1").param("name","").param("discount","-1"))
+        .andExpect(redirectedUrl("/admin/business/promotions"))
+        .andExpect(flash().attributeExists("error"));
+    verify(storeBusiness,never()).promotion(any(),any(),any(),any(),any(),any(),any(),any(),any(),anyBoolean());
+  }
+  @Test
+  void inventoryRendersRowActionsAndTopOnlyCreateDialogs() throws Exception {
+    Map<String,Object> row=new HashMap<>();
+    row.put("id",1L);row.put("product_id",1L);row.put("product_name","Honda Vision");
+    row.put("product_type","MOTORBIKE");row.put("name","Cao cấp");row.put("sku","VISION-RED");
+    row.put("color_name","Đỏ");row.put("color_code","red");row.put("size",null);
+    row.put("price",new BigDecimal("32000000.00"));row.put("average_cost",new BigDecimal("28000000"));
+    row.put("stock_quantity",0);row.put("active",true);row.put("warranty_months",24);
+    when(inventory.search(eq("variants"),anyString(),anyBoolean(),anyInt())).thenReturn(new InventoryPageService.Listing(List.of(row),1,0,1));
+    String html=mvc.perform(get("/admin/business/inventory").with(user("admin").roles("ADMIN")))
+        .andExpect(status().isOk()).andExpect(view().name("admin/inventory")).andReturn().getResponse().getContentAsString();
+    assertThat(html).contains("Hàng hóa và nhập kho","VISION-RED","32.000.000 ₫","28.000.000 ₫","data-open=\"edit-1\"","/admin/business/variants/1/visibility");
+    assertThat(java.util.regex.Pattern.compile("<table\\b").matcher(html).results().count()).isEqualTo(1);
+    assertThat(html).doesNotContain("href=\"/admin/business/vehicles\"","href=\"/admin/business/receipts\"");
+  }
+
+  @Test
+  void customerPriceAndGiftAreShownUsingCheckoutOffer() throws Exception {
+    when(promotionDisplay.products(anyList())).thenReturn(Map.of(product.id(),new PromotionDisplayService.Display(product.price(),product.price().subtract(BigDecimal.TEN),"Tặng 1 × Mũ bảo hiểm","Ưu đãi")));
+    String html=mvc.perform(get("/products")).andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+    assertThat(html).contains("<del","Tặng 1 × Mũ bảo hiểm");
+  }
+
+  @Test
+  void quoteRequestRequiresCustomerAndValidInput() throws Exception {
+    mvc.perform(post("/account/quote-requests").with(user(customer)).with(csrf()).param("variantId","1").param("message","Tôi cần báo giá phiên bản màu đỏ"))
+        .andExpect(status().is3xxRedirection()).andExpect(redirectedUrl("/account/quotes"));
+    verify(quoteRequests).request(any(QuoteRequestForm.class));
+    mvc.perform(post("/account/quote-requests").with(user("admin").roles("ADMIN")).with(csrf()).param("variantId","1").param("message","Xin báo giá"))
+        .andExpect(status().isForbidden());
+  }
+
+  @Test
+  void vehicleAndTransferFormsValidateOnlyFieldsUsedByTheirOperations() throws Exception {
+    mvc.perform(post("/admin/business/vehicles").with(user("admin").roles("ADMIN")).with(csrf())
+        .param("variantId","1").param("chassisNumber","FRAME-001").param("engineNumber","ENGINE-001"))
+        .andExpect(status().is3xxRedirection()).andExpect(redirectedUrl("/admin/business/inventory?section=vehicles"));
+    verify(storeBusiness).receiveVehicle(1L,"FRAME-001","ENGINE-001",false);
+    mvc.perform(post("/admin/business/variants/1/transfer").with(user("admin").roles("ADMIN")).with(csrf())
+        .param("targetId","2").param("quantity","1"))
+        .andExpect(status().is3xxRedirection()).andExpect(redirectedUrl("/admin/business/inventory?section=variants"));
+    verify(storeBusiness).transferStock(eq(1L),eq(2L),eq(1),anyList());
+  }
+
+  @Test
+  void referenceCreateFormsIncludeCsrfForNormalBrowserSubmission() throws Exception {
+    String html=mvc.perform(get("/admin/references/brands").with(user("admin").roles("ADMIN")))
+        .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+    java.util.regex.Matcher forms=java.util.regex.Pattern.compile("<form[^>]*method=\"post\"[^>]*>.*?</form>",java.util.regex.Pattern.DOTALL).matcher(html);
+    int count=0;while(forms.find()){assertThat(forms.group()).contains("name=\"_csrf\"");count++;}
+    assertThat(count).isGreaterThanOrEqualTo(3);
+  }
+
+  @Test
+  void productRowsDisplayActualEnumStatusRatherThanTreatingAllAsArchived() throws Exception {
+    ProductDto active=spy(product),draft=spy(product),archived=spy(product);
+    doReturn("LIVE-SKU").when(active).sku();doReturn(ProductStatus.ACTIVE).when(active).status();
+    doReturn("DRAFT-SKU").when(draft).sku();doReturn(ProductStatus.DRAFT).when(draft).status();
+    doReturn("HIDDEN-SKU").when(archived).sku();doReturn(ProductStatus.ARCHIVED).when(archived).status();
+    when(products.list(any(),any(),any(),any(),any(),any(),anyInt(),anyInt(),anyString(),eq(true)))
+        .thenReturn(new PageResponse<>(List.of(active,draft,archived),0,20,3,1));
+    String html=mvc.perform(get("/admin/products").with(user("admin").roles("ADMIN")))
+        .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+    java.util.regex.Matcher rows=java.util.regex.Pattern.compile("<tr>.*?</tr>",java.util.regex.Pattern.DOTALL).matcher(html);
+    int checked=0;
+    while(rows.find()){
+      String row=rows.group();
+      if(row.contains("LIVE-SKU")){assertThat(row).contains("<td>Đang bán</td>").doesNotContain("<td>Đã ẩn</td>");checked++;}
+      if(row.contains("DRAFT-SKU")){assertThat(row).contains("<td>Nháp</td>");checked++;}
+      if(row.contains("HIDDEN-SKU")){assertThat(row).contains("<td>Đã ẩn</td>");checked++;}
+    }
+    assertThat(checked).isEqualTo(3);
+  }
+
+  @Test
+  void productActiveCheckboxFiltersBeforePagingAndSurvivesNextPageLinks() throws Exception {
+    when(products.list(any(),any(),any(),any(),any(),any(),anyInt(),anyInt(),anyString(),eq(false)))
+        .thenReturn(new PageResponse<>(List.of(product),0,20,45,3));
+    String html=mvc.perform(get("/admin/products").with(user("admin").roles("ADMIN"))
+        .param("q","vision").param("activeOnly","true"))
+        .andExpect(status().isOk()).andExpect(model().attribute("activeOnly",true))
+        .andReturn().getResponse().getContentAsString();
+    verify(products).list(isNull(),isNull(),isNull(),isNull(),isNull(),eq("vision"),eq(0),eq(20),eq("newest"),eq(false));
+    assertThat(html).contains("Chỉ hiện sản phẩm đang bán","checked=\"checked\"","activeOnly=true");
+  }
+
+  @Test
+  void completedOrderShowsVehicleSelectorsAndVisibleAfterSaleShortcut() throws Exception {
+    OrderDto.Item item=new OrderDto.Item(1L,"Xe đã mua","red","Đỏ",product.price(),1,product.price(),11L,21L,"BIKE-RED",null,BigDecimal.ZERO,false,24,ProductType.MOTORBIKE,"Tiêu chuẩn");
+    OrderDto completed=new OrderDto(1L,1L,"RETAIL","DONE","CASH","Khách","0901234567","Nhận tại cửa hàng",null,product.price(),BigDecimal.ZERO,Instant.now(),List.of(item));
+    when(orders.mine(1L)).thenReturn(completed);
+    when(commerce.customerOrderVehicles(1L)).thenReturn(List.of(Map.of("id",44L,"order_item_id",11L,"chassis_number","FRAME-OWN","engine_number","ENGINE-OWN")));
+    String html=mvc.perform(get("/orders/1").with(user(customer))).andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+    assertThat(html).contains("href=\"#after-sales\"","Yêu cầu bảo hành","name=\"vehicleUnitIds\"","name=\"vehicleUnitId\"","FRAME-OWN","value=\"44\"","selected=\"selected\"")
+        .doesNotContain("Mã xe trả (nếu có)","Mã xe bảo hành");
+  }
+
+  @Test
+  void returnFailureKeepsRealReasonOnOwnedOrderInsteadOfBrokenItemsPage() throws Exception {
+    when(storeBusiness.requestReturn(eq(11L),eq(1),anyString(),anyList())).thenThrow(vn.motoshop.exception.ApiException.conflict("Chọn đủ xe cần trả theo số khung"));
+    when(storeBusiness.customerOrderForItem(11L)).thenReturn(1L);
+    mvc.perform(post("/account/items/11/return").with(user(customer)).with(csrf()).param("quantity","1").param("reason","Xe cần trả"))
+        .andExpect(status().is3xxRedirection()).andExpect(redirectedUrl("/orders/1#after-sales"))
+        .andExpect(flash().attribute("error","Chọn đủ xe cần trả theo số khung"));
+  }
+
+  @Test
+  void invalidWarrantyFormReturnsToOwnedOrderAndValidFormShowsSuccess() throws Exception {
+    when(storeBusiness.customerOrderForItem(11L)).thenReturn(1L);
+    mvc.perform(post("/account/items/11/warranty").with(user(customer)).with(csrf()).param("vehicleUnitId","44").param("issue",""))
+        .andExpect(status().is3xxRedirection()).andExpect(redirectedUrl("/orders/1#after-sales"));
+    verify(storeBusiness,never()).warranty(anyLong(),any(),anyString());
+    mvc.perform(post("/account/items/11/warranty").with(user(customer)).with(csrf()).param("vehicleUnitId","44").param("issue","Đèn báo lỗi"))
+        .andExpect(status().is3xxRedirection()).andExpect(redirectedUrl("/account/warranties"))
+        .andExpect(flash().attribute("message",org.hamcrest.Matchers.containsString("Đã gửi yêu cầu bảo hành")));
+    verify(storeBusiness).warranty(11L,44L,"Đèn báo lỗi");
+  }
+
+  @Test
+  void oldBrokenItemsLinkRecoversToCustomerOrders() throws Exception {
+    mvc.perform(get("/account/items").with(user(customer))).andExpect(status().is3xxRedirection()).andExpect(redirectedUrl("/orders"));
+  }
+
+  @Test
+  void chatHistoryIsHiddenUntilCustomerUsesItsOwnButton() throws Exception {
+    String html=mvc.perform(get("/")).andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+    assertThat(html).contains("id=\"chat-history-toggle\"","aria-expanded=\"false\"","aria-controls=\"chat-history\"");
+    java.util.regex.Matcher history=java.util.regex.Pattern.compile("<div[^>]*id=\"chat-history\"[^>]*>").matcher(html);
+    assertThat(history.find()).isTrue();assertThat(history.group()).contains("hidden");
+  }
+
+  @Test
+  void inventoryVehiclesAndStockEachRenderOnlyTheirOwnTable() throws Exception {
+    Map<String,Object> vehicle=new HashMap<>();
+    vehicle.put("id",44L);vehicle.put("product_name","Honda Vision");vehicle.put("variant_name","Đỏ");
+    vehicle.put("chassis_number","FRAME-ONLY");vehicle.put("engine_number","ENGINE-ONLY");
+    vehicle.put("status","AVAILABLE");vehicle.put("acquisition_cost",new BigDecimal("28000000"));vehicle.put("order_item_id",null);
+    when(inventory.search(eq("vehicles"),anyString(),anyBoolean(),anyInt())).thenReturn(new InventoryPageService.Listing(List.of(vehicle),1,0,1));
+    when(inventory.search(eq("stock"),anyString(),anyBoolean(),anyInt())).thenReturn(new InventoryPageService.Listing(List.of(Map.of("id",91L,"sku","STOCK-ONLY","quantity",2,"reason","STOCK_RECEIPT")),1,0,1));
+    for(String section:List.of("vehicles","stock")){
+      String html=mvc.perform(get("/admin/business/inventory").param("section",section).with(user("admin").roles("ADMIN")))
+          .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+      assertThat(java.util.regex.Pattern.compile("<table\\b").matcher(html).results().count()).isEqualTo(1);
+      if(section.equals("vehicles"))assertThat(html).contains("FRAME-ONLY").doesNotContain("STOCK-ONLY");
+      else assertThat(html).contains("STOCK-ONLY").doesNotContain("FRAME-ONLY");
+    }
+  }
+
+  @Test
+  void archivedProductOffersRestoreInsteadOfArchiveOrEdit() throws Exception {
+    ProductDto archived=spy(product);doReturn(ProductStatus.ARCHIVED).when(archived).status();
+    when(products.list(any(),any(),any(),any(),any(),any(),anyInt(),anyInt(),anyString(),eq(true))).thenReturn(new PageResponse<>(List.of(archived),0,20,1,1));
+    String html=mvc.perform(get("/admin/products").with(user("admin").roles("ADMIN"))).andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+    assertThat(html).contains("/admin/products/1/restore","Mở bán lại").doesNotContain("/admin/products/1/archive","/admin/products/1/edit");
+    mvc.perform(post("/admin/products/1/restore").with(user("admin").roles("ADMIN")).with(csrf())).andExpect(redirectedUrl("/admin/products"));verify(products).restore(1L);
+    mvc.perform(post("/admin/products/1/restore").with(user(customer)).with(csrf())).andExpect(status().isForbidden());
+  }
+
+  @Test
+  void fullyRefundedReturnHasNoSecondRefundFormAndPartialRefundDefaultsToRemainder() throws Exception {
+    Map<String,Object> row=new HashMap<>();row.put("id",7L);row.put("order_id",1L);row.put("product_name_snapshot","Xe đã trả");row.put("reason","Xe lỗi");row.put("quantity",1);row.put("status","REFUNDED");
+    row.put("refund_amount",new BigDecimal("75000000"));row.put("refund_paid",new BigDecimal("75000000"));row.put("refund_remaining",BigDecimal.ZERO);row.put("refund_payable",BigDecimal.ZERO);
+    when(businessQueries.admin(eq("returns"),anyInt())).thenReturn(List.of(row));
+    String full=mvc.perform(get("/admin/business/returns").with(user("admin").roles("ADMIN"))).andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+    assertThat(full).contains("Đã hoàn đủ tiền").doesNotContain("/admin/business/returns/7/refund");
+    row.put("refund_paid",new BigDecimal("25000000"));row.put("refund_remaining",new BigDecimal("50000000"));row.put("refund_payable",new BigDecimal("50000000"));
+    String partial=mvc.perform(get("/admin/business/returns").with(user("admin").roles("ADMIN"))).andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+    assertThat(partial).contains("Chưa hoàn đủ tiền","/admin/business/returns/7/refund","value=\"50000000\"","max=\"50000000\"");
+  }
+
+  @Test
+  void counterPreviewReturnsServerCalculatedPayableAndRequiresAdmin() throws Exception {
+    when(counterSales.preview(anyList())).thenReturn(new BigDecimal("216"));
+    String body="[{\"productId\":1,\"variantId\":11,\"quantity\":2}]";
+    mvc.perform(post("/admin/business/counter/preview").with(user("admin").roles("ADMIN")).with(csrf()).contentType("application/json").content(body))
+        .andExpect(status().isOk()).andExpect(jsonPath("$.total").value(216));
+    mvc.perform(post("/admin/business/counter/preview").with(user(customer)).with(csrf()).contentType("application/json").content(body)).andExpect(status().isForbidden());
+  }
+
+
+  @Test
+  void existingPurchasedReviewRendersEditorAndUpdatesInsteadOfCreatingDuplicate() throws Exception {
+    when(reviews.mineForProduct(1L)).thenReturn(new ManagedReviewDto(
+        "2-1", 1L, 4, "Nội dung đã đánh giá", List.of(), Instant.now(), null, false, null, null, null));
+    String html = mvc.perform(get("/products/1").with(user(customer)))
+        .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+    assertThat(html).contains("/products/1/reviews/edit", "Cập nhật đánh giá", "Nội dung đã đánh giá")
+        .doesNotContain("action=\"/products/1/reviews\"");
+    mvc.perform(post("/products/1/reviews/edit").with(user(customer)).with(csrf())
+            .param("rating", "5").param("content", "Nội dung cập nhật"))
+        .andExpect(redirectedUrl("/products/1#reviews"))
+        .andExpect(flash().attribute("message", "Đã cập nhật đánh giá"));
+    verify(reviews).editForProduct(eq(1L), argThat(form -> form.getRating()==5
+        && form.getContent().equals("Nội dung cập nhật")));
+    verify(reviews, never()).create(anyLong(), any());
+  }
+
+  @Test
+  void duplicateReviewShowsReadableMessageInsteadOf409Page() throws Exception {
+    when(reviews.create(eq(1L), any())).thenThrow(vn.motoshop.exception.ApiException.conflict("Bạn đã đánh giá sản phẩm này"));
+    mvc.perform(post("/products/1/reviews").with(user(customer)).with(csrf())
+            .param("rating", "5").param("content", "Xe tốt"))
+        .andExpect(status().is3xxRedirection()).andExpect(redirectedUrl("/products/1#reviews"))
+        .andExpect(flash().attribute("error", "Bạn đã đánh giá sản phẩm này"));
+  }
+
+  @Test
+  void reviewFormRequiresCompletedPurchaseAndHiddenReviewCannotBeEdited() throws Exception {
+    when(reviews.canReview(1L)).thenReturn(false);
+    String unpurchased = mvc.perform(get("/products/1").with(user(customer)))
+        .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+    assertThat(unpurchased).contains("Bạn có thể đánh giá sau khi đơn mua sản phẩm này đã hoàn thành.")
+        .doesNotContain("action=\"/products/1/reviews\"");
+    when(reviews.canReview(1L)).thenReturn(true);
+    when(reviews.mineForProduct(1L)).thenReturn(new ManagedReviewDto(
+        "2-1", 1L, 4, "Đánh giá bị ẩn", List.of(), Instant.now(), null, true, "Lý do", null, null));
+    String hidden = mvc.perform(get("/products/1").with(user(customer)))
+        .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+    assertThat(hidden).contains("Đánh giá của bạn đã bị ẩn.")
+        .doesNotContain("action=\"/products/1/reviews/edit\"");
+  }
+
+  @Test
+  void invalidReviewDoesNotReachServiceAndCustomerCannotEditWithoutCsrf() throws Exception {
+    mvc.perform(post("/products/1/reviews").with(user(customer)).with(csrf())
+            .param("rating", "6").param("content", ""))
+        .andExpect(redirectedUrl("/products/1#reviews")).andExpect(flash().attributeExists("error"));
+    mvc.perform(post("/products/1/reviews/edit").with(user(customer))
+            .param("rating", "5").param("content", "Xe tốt"))
+        .andExpect(status().isForbidden());
+    verify(reviews, never()).create(anyLong(), any());
+    verify(reviews, never()).editForProduct(anyLong(), any());
+  }
+
+  @Test
+  void productEditorExposesMainGalleryAndColorUploadsAndRequiresImageAndDescription() throws Exception {
+    String html = mvc.perform(get("/admin/products/new").with(user("admin").roles("ADMIN")))
+        .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+    assertThat(html).contains("data-image-editor=\"thumbnailUrl\"", "data-image-editor=\"gallery\"",
+        "id=\"product-color-editor\"", "/js/admin-product-editor.js", "name=\"specs\"", "name=\"features\"",
+        "name=\"compatibleModels\"", "name=\"seoTitle\"", "name=\"seoDescription\"");
+    mvc.perform(post("/admin/products/save").with(user("admin").roles("ADMIN")).with(csrf())
+            .param("sku", "NO-IMAGE").param("name", "Sản phẩm thiếu ảnh").param("slug", "no-image")
+            .param("type", "ACCESSORY").param("brandId", "1").param("categoryId", "1")
+            .param("price", "100000").param("stockQuantity", "0"))
+        .andExpect(view().name("admin/product-form"))
+        .andExpect(model().attributeHasFieldErrors("form", "thumbnailUrl", "description"));
+    verify(products, never()).save(any(), any());
+  }
+
+  @Test
+  void catalogUploadRequiresAdminAndCsrfAndReturnsRealServiceUrl() throws Exception {
+    when(currentUser.id()).thenReturn(1L);
+    when(media.upload(any(), eq("CATALOG"), eq(1L))).thenReturn(Map.of("url", "https://res.cloudinary.com/test/image/upload/helmet.png"));
+    MockMultipartFile image = new MockMultipartFile("file", "helmet.png", "image/png", new byte[]{1,2});
+    mvc.perform(multipart("/api/admin/media").file(image).with(user("admin").roles("ADMIN")).with(csrf()))
+        .andExpect(status().isOk()).andExpect(jsonPath("$.url").value("https://res.cloudinary.com/test/image/upload/helmet.png"));
+    mvc.perform(multipart("/api/admin/media").file(image).with(user(customer)).with(csrf()))
+        .andExpect(status().isForbidden());
+    MockHttpSession session = new MockHttpSession();
+    session.setAttribute("SPRING_SECURITY_CONTEXT", new SecurityContextImpl(
+        new UsernamePasswordAuthenticationToken(customer, null, customer.getAuthorities())));
+    mvc.perform(multipart("/api/admin/media").file(image).session(session).with(user("admin").roles("ADMIN"))).andExpect(status().isForbidden());
   }
 }

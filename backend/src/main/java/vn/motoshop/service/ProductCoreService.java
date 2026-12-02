@@ -157,4 +157,14 @@ public class ProductCoreService {
     p.setStatus(ProductStatus.ARCHIVED);
     events.publishEvent(new ProductChangedEvent(p.getId()));
   }
+  @Transactional
+  public void restore(Long id) {
+    Product product=products.lockById(id).orElseThrow(ApiException::notFound);
+    if(product.getStatus()==ProductStatus.ACTIVE)return;
+    if(product.getStatus()!=ProductStatus.ARCHIVED)
+      throw ApiException.conflict("Chỉ mở bán lại sản phẩm đã lưu trữ");
+    product.setStatus(ProductStatus.ACTIVE);
+    events.publishEvent(new ProductChangedEvent(product.getId()));
+  }
+
 }

@@ -17,7 +17,7 @@
       <h2>Hàng hóa</h2>
       <div th:replace="~{fragments/business :: rows(${document.lines})}"></div>
       <h2>Xác nhận tiền mặt</h2>
-      <p th:text="|Đã nhận: ${document.cash.cash_received} ₫|"></p>
+      <p th:text="|Đã nhận: ${view.value('amount',document.cash.cash_received)}|"></p>
       <p th:text="${document.cash.received_by}"></p>
       <p th:text="${document.cash.cash_received_at}"></p>
       <h2>Hoàn tiền</h2>

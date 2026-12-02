@@ -52,6 +52,7 @@ class StarterDataInitializerTest {
             mock(PasswordEncoder.class),
             mock(OrderService.class),
             starterVectors,
+            mock(StarterBusinessInitializer.class),
             productIndexer,
             mock(ReviewService.class),
             mock(OrderItemRepository.class),

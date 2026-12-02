@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+  <head th:replace="~{fragments/layout :: head('Khuyến mãi')}"></head>
+  <body class="admin-page">
+    <header th:replace="~{fragments/layout :: navbar}"></header>
+    <main class="container operations-page" id="main">
+      <div th:replace="~{fragments/layout :: alerts}"></div>
+      <div class="page-heading">
+        <div>
+          <h1>Chương trình khuyến mãi</h1>
+          <p class="page-description">
+            Giảm theo phần trăm, số tiền hoặc tặng phụ kiện. Giá và quà được
+            hiển thị trên trang khách và kiểm tra lại khi đặt.
+          </p>
+        </div>
+        <button data-open="new-promotion">Thêm chương trình</button>
+      </div>
+      <label class="crud-toolbar"
+        >Tìm trong trang<input
+          type="search"
+          data-local-search=".promotion-row"
+          placeholder="Tên chương trình hoặc sản phẩm"
+      /></label>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Chương trình / sản phẩm</th>
+              <th>Ưu đãi</th>
+              <th>Thời gian</th>
+              <th>Áp dụng</th>
+              <th>Thao tác</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr class="promotion-row" th:each="promotion:${rows}">
+              <td>
+                <strong th:text="${promotion.name}"></strong
+                ><small th:text="${promotion.product_name}"></small>
+              </td>
+              <td
+                th:text="${promotion.type=='PERCENTAGE' ? #numbers.formatDecimal(promotion.discount_value,0,0)+'%' : (promotion.type=='GIFT' ? 'Tặng '+promotion.gift_quantity+' × '+promotion.gift_name : view.value('price',promotion.discount_value))}"
+              ></td>
+              <td>
+                <span
+                  th:text="${view.value('start_at',promotion.start_at)}"
+                ></span
+                ><small
+                  th:text="${view.value('end_at',promotion.end_at)}"
+                ></small>
+              </td>
+              <td th:text="${promotion.active ? 'Cho phép' : 'Đã ngừng'}"></td>
+              <td>
+                <button
+                  class="secondary"
+                  th:attr="data-open=|edit-promo-${promotion.id}|"
+                >
+                  Sửa / ngừng
+                </button>
+                <dialog
+                  class="crud-dialog"
+                  th:id="|edit-promo-${promotion.id}|"
+                >
+                  <div class="dialog-heading">
+                    <h2>Sửa chương trình</h2>
+                    <button type="button" class="secondary" data-close>
+                      Đóng
+                    </button>
+                  </div>
+                  <form
+                    th:replace="~{fragments/promotion-form :: promotion(${promotion},${choices})}"
+                  ></form>
+                </dialog>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="empty-state" th:if="${#lists.isEmpty(rows)}">
+        Chưa có chương trình. Chọn Thêm chương trình để bắt đầu.
+      </p>
+      <dialog class="crud-dialog" id="new-promotion">
+        <div class="dialog-heading">
+          <h2>Thêm chương trình</h2>
+          <button type="button" class="secondary" data-close>Đóng</button>
+        </div>
+        <form
+          th:replace="~{fragments/promotion-form :: promotion(${newPromotion},${choices})}"
+        ></form>
+      </dialog>
+      <nav class="pagination">
+        <a
+          class="button secondary"
+          th:if="${page>0}"
+          th:href="@{/admin/business/promotions(page=${page-1})}"
+          >Trước</a
+        ><span th:text="|Trang ${page+1}|"></span
+        ><a
+          class="button secondary"
+          th:if="${#lists.size(rows)==50}"
+          th:href="@{/admin/business/promotions(page=${page+1})}"
+          >Sau</a
+        >
+      </nav>
+    </main>
+    <footer th:replace="~{fragments/layout :: footer}"></footer>
+  </body>
+</html>

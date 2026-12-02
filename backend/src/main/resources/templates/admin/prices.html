@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Lịch sử thay đổi giá')}">
+</head>
+<body class="admin-page">
+<header th:replace="~{fragments/layout :: navbar}">
+</header>
+<main class="container operations-page" id="main">
+<div th:replace="~{fragments/layout :: alerts}">
+</div>
+<div class="page-heading">
+<div>
+<p class="eyebrow">Hàng hóa</p>
+<h1>Lịch sử thay đổi giá</h1>
+<p class="page-description">Giá trước, giá sau và người thực hiện được ghi lại khi cập nhật giá bán. Giá của đơn đã lập không thay đổi.</p>
+</div>
+<a class="button ghost" href="/admin/business/variants">Cập nhật giá bán</a>
+</div>
+<div th:replace="~{fragments/business :: rows(${rows})}">
+</div>
+<nav class="pagination" aria-label="Phân trang">
+<a th:if="${page>0}" th:href="@{/admin/business/{resource}(resource=${resource},page=${page-1})}">Trang trước</a>
+<span th:text="|Trang ${page+1}|">
+</span>
+<a th:if="${#lists.size(rows)==50}" th:href="@{/admin/business/{resource}(resource=${resource},page=${page+1})}">Trang sau</a>
+</nav>
+</main>
+<footer th:replace="~{fragments/layout :: footer}">
+</footer>
+</body>
+</html>

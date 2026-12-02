@@ -49,11 +49,14 @@ public class NegotiatedQuoteService {
         || !"ROLE_CUSTOMER".equals(u.getRole())
         || v == null
         || !v.isActive()
+        || v.getProduct().getStatus() != ProductStatus.ACTIVE
         || r.quantity() < 1
         || r.quantity() > 99
         || r.unitPrice() == null
         || r.unitPrice().signum() <= 0
         || r.unitPrice().scale() > 2
+        || r.unitPrice().precision() - r.unitPrice().scale() > 13
+        || r.note() != null && r.note().length() > 1000
         || r.expiresAt() == null
         || !r.expiresAt().isAfter(Instant.now())
         || r.expiresAt().isAfter(Instant.now().plus(Duration.ofDays(30))))

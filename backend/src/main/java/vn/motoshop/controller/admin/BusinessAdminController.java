@@ -21,6 +21,8 @@ import vn.motoshop.service.*;
 @RequiredArgsConstructor
 public class BusinessAdminController {
   private final BusinessQueryService queries;
+  private final InventoryPageService inventory;
+  private final QuoteRequestService quoteRequests;
   private final CommerceOperationsService commerce;
   private final StoreBusinessService store;
   private final LifecycleService lifecycle;
@@ -30,13 +32,14 @@ public class BusinessAdminController {
   private final MediaService media;
   private final CurrentUser current;
   private final SaleDocumentsService documents;
-  private final AiAuditService aiAudit;
 
   private Instant instant(LocalDateTime value) {
     return value == null ? null : value.atZone(ZoneId.of("Asia/Ho_Chi_Minh")).toInstant();
   }
 
   private String back(String resource) {
+    if (Set.of("variants","vehicles","stock","receipts").contains(resource))
+      return "redirect:/admin/business/inventory?section="+("receipts".equals(resource)?"stock":resource);
     return "redirect:/admin/business/" + resource;
   }
 
@@ -45,15 +48,39 @@ public class BusinessAdminController {
     return back("variants");
   }
 
+  @GetMapping("/inventory")
+  public String inventory(@RequestParam(defaultValue="variants") String section,
+      @RequestParam(defaultValue="") String q,@RequestParam(defaultValue="false") boolean all,
+      @RequestParam(defaultValue="0") int page,Model model) {
+    model.addAttribute("resource","variants"); model.addAttribute("section",section);
+    model.addAttribute("q",q); model.addAttribute("all",all);
+    model.addAttribute("listing",inventory.search(section,q,all,page));
+    model.addAttribute("choices",commerce.choices()); model.addAttribute("requestKey",UUID.randomUUID());
+    return "admin/inventory";
+  }
+
+  @PostMapping("/quote-requests/{id}/respond")
+  public String respondQuote(@PathVariable Long id,@RequestParam BigDecimal unitPrice,
+      @RequestParam @org.springframework.format.annotation.DateTimeFormat(iso=org.springframework.format.annotation.DateTimeFormat.ISO.DATE_TIME) LocalDateTime expiresAt,
+      @RequestParam(defaultValue="") String note) {
+    quoteRequests.respond(id,new NegotiatedQuoteService.Offer(null,null,1,unitPrice,instant(expiresAt),note));
+    return back("quotes");
+  }
+
   @GetMapping("/{resource}")
   public String page(
-      @PathVariable String resource, @RequestParam(defaultValue = "0") int page, Model model)
+      @PathVariable String resource, @RequestParam(defaultValue = "0") int page,
+      @RequestParam(required = false) @org.springframework.format.annotation.DateTimeFormat(iso = org.springframework.format.annotation.DateTimeFormat.ISO.DATE) LocalDate from,
+      @RequestParam(required = false) @org.springframework.format.annotation.DateTimeFormat(iso = org.springframework.format.annotation.DateTimeFormat.ISO.DATE) LocalDate to,
+      Model model)
       throws java.io.IOException {
     if (!Set.of("variants", "vehicles", "stock", "prices", "returns", "warranties",
-        "promotions", "outbox", "counter", "receipts", "quotes", "profit", "reviews",
-        "media", "ai-audit").contains(resource))
+        "promotions", "counter", "receipts", "quotes", "profit").contains(resource))
       throw vn.motoshop.exception.ApiException.notFound();
+    if (Set.of("variants","vehicles","stock","receipts").contains(resource))
+      return "redirect:/admin/business/inventory?section=" + ("receipts".equals(resource) ? "stock" : resource);
     model.addAttribute("resource", resource);
+    if ("quotes".equals(resource)) model.addAttribute("requests",quoteRequests.inbox());
     model.addAttribute("page", page);
     model.addAttribute("requestKey", UUID.randomUUID());
     switch (resource) {
@@ -61,23 +88,26 @@ public class BusinessAdminController {
         break;
       case "receipts":
         break;
-      case "ai-audit":
-        model.addAttribute("rows", aiAudit.list(page));
-        break;
-      case "reviews":
-        model.addAttribute("reviews", reviews.all(Math.max(0, page)));
-        break;
-      case "media":
-        break;
       case "profit":
-        model.addAttribute(
-            "profit", commerce.profit(Instant.now().minus(Duration.ofDays(30)), Instant.now()));
+        LocalDate until = to == null ? LocalDate.now(ZoneId.of("Asia/Ho_Chi_Minh")) : to;
+        LocalDate since = from == null ? until.minusDays(29) : from;
+        model.addAttribute("from", since);
+        model.addAttribute("to", until);
+        model.addAttribute("profit", commerce.profit(since.atStartOfDay(ZoneId.of("Asia/Ho_Chi_Minh")).toInstant(),
+            until.plusDays(1).atStartOfDay(ZoneId.of("Asia/Ho_Chi_Minh")).toInstant()));
         break;
       default:
         model.addAttribute("rows", queries.admin(resource, page));
     }
     model.addAttribute("choices", commerce.choices());
-    return "admin/business";
+    if ("counter".equals(resource)) return "admin/counter";
+    if (Set.of("quotes", "promotions", "prices", "profit").contains(resource)) {
+      model.addAttribute("newPromotion", Map.of("discount_value", BigDecimal.ZERO, "active", true,
+          "type", "PERCENTAGE", "gift_quantity", 1));
+      return "admin/" + resource;
+    }
+    if (Set.of("returns","warranties").contains(resource)) return "admin/after-sales";
+    throw vn.motoshop.exception.ApiException.notFound();
   }
 
   @GetMapping("/orders/{id}/documents")
@@ -121,6 +151,11 @@ public class BusinessAdminController {
     return back("stock");
   }
 
+  @PostMapping("/variants/{id}/visibility")
+  public String visibility(@PathVariable Long id,@RequestParam boolean active) {
+    store.visibility(id,active);return back("variants");
+  }
+
   @PostMapping("/variants/{id}/stock")
   public String stock(@PathVariable Long id, @Valid @ModelAttribute StockForm form) {
     store.adjustStock(id, form.getQuantity(), form.getReason());
@@ -128,13 +163,13 @@ public class BusinessAdminController {
   }
 
   @PostMapping("/variants/{id}/transfer")
-  public String transfer(@PathVariable Long id, @Valid @ModelAttribute StockForm form) {
+  public String transfer(@PathVariable Long id, @org.springframework.validation.annotation.Validated(StockForm.Transfer.class) @ModelAttribute StockForm form) {
     store.transferStock(id, form.getTargetId(), form.getQuantity(), form.getUnitIds());
     return back("variants");
   }
 
   @PostMapping("/vehicles")
-  public String receive(@Valid @ModelAttribute StockForm form) {
+  public String receive(@org.springframework.validation.annotation.Validated(StockForm.Vehicle.class) @ModelAttribute StockForm form) {
     store.receiveVehicle(
         form.getVariantId(), form.getChassisNumber(), form.getEngineNumber(), form.isAddStock());
     return back("vehicles");
@@ -164,6 +199,16 @@ public class BusinessAdminController {
       @PathVariable Long id, @RequestParam BigDecimal cost, @RequestParam String reason) {
     commerce.openingCost(id, cost, reason);
     return back("variants");
+  }
+
+  @PostMapping("/counter/preview")
+  @ResponseBody
+  public org.springframework.http.ResponseEntity<Map<String,Object>> counterPreview(@RequestBody List<CounterLineForm> lines) {
+    try {
+      return org.springframework.http.ResponseEntity.ok(Map.of("total",counter.preview(lines)));
+    }catch(vn.motoshop.exception.ApiException exception){
+      return org.springframework.http.ResponseEntity.status(exception.status()).body(Map.of("message",exception.getMessage()));
+    }
   }
 
   @PostMapping("/counter")
@@ -229,10 +274,10 @@ public class BusinessAdminController {
   public String collect(@PathVariable Long id,
       @org.springframework.validation.annotation.Validated(MoneyForm.Cash.class) @ModelAttribute MoneyForm form, org.springframework.validation.BindingResult result,
       RedirectAttributes ra) {
-    if (result.hasErrors()) ra.addFlashAttribute("error", "Tổng tiền mặt không hợp lệ. Vui lòng kiểm tra lại.");
+    if (result.hasErrors()) ra.addFlashAttribute("error", "Số tiền thu thêm không hợp lệ. Vui lòng kiểm tra lại.");
     else {
       try {
-        store.confirmCash(id, form.getAmount(), form.getExpectedReceived());
+        store.collectCash(id, form.getAmount(), form.getExpectedReceived());
         ra.addFlashAttribute("message", "Đã xác nhận tiền mặt.");
       } catch (vn.motoshop.exception.ApiException | IllegalArgumentException exception) {
         ra.addFlashAttribute("error", exception.getMessage());
@@ -350,6 +395,35 @@ public class BusinessAdminController {
     Map<String, Object> result = media.upload(file, "CATALOG", current.id());
     redirect.addFlashAttribute("uploadedUrl", result.get("url"));
     return back("media");
+  }
+
+  @ExceptionHandler({vn.motoshop.exception.ApiException.class, IllegalArgumentException.class,
+      org.springframework.validation.BindException.class, org.springframework.dao.DataIntegrityViolationException.class})
+  public String operationError(Exception exception, jakarta.servlet.http.HttpServletRequest request,
+      RedirectAttributes redirect, Model model, jakarta.servlet.http.HttpServletResponse response) {
+    if (exception instanceof vn.motoshop.exception.ApiException apiException
+        && apiException.status() != org.springframework.http.HttpStatus.CONFLICT
+        && apiException.status() != org.springframework.http.HttpStatus.BAD_REQUEST) {
+      response.setStatus(apiException.status().value());
+      model.addAttribute("view", new vn.motoshop.controller.StorefrontAdvice.Presentation(request.getRequestURI(), media.urls()));
+      model.addAttribute("title", "Không tìm thấy trang yêu cầu");
+      model.addAttribute("text", apiException.getMessage());
+      return "shop/info";
+    }
+    String message = exception instanceof org.springframework.validation.BindException
+        ? "Thông tin chưa hợp lệ. Kiểm tra các ô bắt buộc, số tiền và thời gian đã nhập."
+        : exception instanceof org.springframework.dao.DataIntegrityViolationException
+            ? "Không thể lưu: mã hàng, số khung hoặc số máy có thể đã tồn tại. Kiểm tra lại thông tin."
+            : exception.getMessage();
+    redirect.addFlashAttribute("error", message);
+    String path = request.getRequestURI().substring(request.getContextPath().length());
+    String[] segments = path.split("/");
+    if (segments.length > 4 && "orders".equals(segments[3]))
+      return "redirect:/admin/orders/" + segments[4];
+    String resource = segments.length > 3 ? segments[3] : "variants";
+    if ("products".equals(resource)) resource = "variants";
+    if ("quote-requests".equals(resource)) resource="quotes";
+    return back(resource);
   }
 
 }

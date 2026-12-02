@@ -24,6 +24,7 @@ public class OrderPageController {
   private final CheckoutService checkoutService;
   private final OrderService orderService;
   private final StoreBusinessService storeBusinessService;
+  private final CommerceOperationsService commerce;
 
   @GetMapping("/checkout")
   public String checkout(Model model) {
@@ -86,7 +87,17 @@ public class OrderPageController {
 
   @GetMapping("/orders/{id}")
   public String detail(@PathVariable Long id, Model model) {
-    model.addAttribute("order", orderService.mine(id));
+    OrderDto order=orderService.mine(id);
+    model.addAttribute("order",order);
+    Map<Long,List<Map<String,Object>>> vehiclesByItem=new LinkedHashMap<>();
+    List<Map<String,Object>> vehicles="DONE".equals(order.status())?commerce.customerOrderVehicles(id):List.of();
+    for(OrderDto.Item item:order.items()){
+      List<Map<String,Object>> selected=new ArrayList<>();
+      for(Map<String,Object> vehicle:vehicles)
+        if(item.id()!=null && item.id().equals(((Number)vehicle.get("order_item_id")).longValue()))selected.add(vehicle);
+      vehiclesByItem.put(item.id(),selected);
+    }
+    model.addAttribute("vehiclesByItem",vehiclesByItem);
     return "order/detail";
   }
 

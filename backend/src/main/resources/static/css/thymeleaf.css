@@ -1449,3 +1449,47 @@ main:has(> .page-banner) > .page-banner {
     width: calc(100% - 40px);
   }
 }
+
+.product-price del,.purchase-panel .price del{font-size:14px;color:#71817d;display:block;font-weight:400}.product-price p{margin:3px 0}.promotion-gift{display:block;color:#25705a;font-size:13px;line-height:1.5}.contact-quote summary{cursor:pointer}.contact-quote .form-card{margin-top:16px}
+
+/* Storefront sale prices keep the original orange accent. */
+body:not(.admin-page) .product-price,
+body:not(.admin-page) .product-price > p,
+body:not(.admin-page) .purchase-panel .price,
+body:not(.admin-page) .purchase-panel .price > strong {
+  color: var(--orange, #cd4d21);
+}
+body:not(.admin-page) .product-price del,
+body:not(.admin-page) .purchase-panel .price del {
+  color: #71817d;
+}
+
+/* Larger conversation area; history is explicitly opened by the customer. */
+#chat .chat-window {
+  display: flex;
+  flex-direction: column;
+  width: min(560px, calc(100vw - 32px));
+  height: min(680px, calc(100dvh - 120px));
+  max-height: calc(100dvh - 120px);
+  overflow: hidden;
+}
+#chat .chat-heading { flex-shrink: 0; flex-wrap: wrap; gap: 12px; }
+#chat .chat-heading strong { flex: 1 1 190px; font-size: 16px; line-height: 1.4; }
+#chat .chat-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+#chat .chat-heading .chat-actions button { font-size: 13px; padding: 7px 10px; border: 1px solid #73928f; border-radius: 5px; white-space: nowrap; }
+#chat #chat-output { flex: 1; min-height: 0; max-height: none; padding: 10px 18px; overflow-y: auto; overscroll-behavior: contain; }
+#chat #chat-output p { font-size: 15px; line-height: 1.7; white-space: pre-wrap; overflow-wrap: anywhere; }
+#chat #chat-history { flex-shrink: 0; max-height: 210px; overflow-y: auto; border-bottom: 1px solid var(--line); background: #f5f8f6; padding: 12px 16px; font-size: 14px; }
+#chat #chat-history[hidden] { display: none !important; }
+#chat #chat-history button { display: block; width: 100%; text-align: left; margin: 5px 0; padding: 10px 12px; color: #183f3c; background: white; border: 1px solid #cbdcd4; border-radius: 5px; font-size: 14px; line-height: 1.45; }
+#chat #chat-history button:hover { background: #e8f1ed; }
+#chat #chat-form { flex-shrink: 0; margin: 0; padding: 14px; }
+#chat #chat-form input { flex: 1; font-size: 15px; min-height: 44px; }
+#chat #chat-status { flex-shrink: 0; font-size: 13px; margin: 0; padding: 0 16px 10px; overflow-wrap: anywhere; }
+#chat #chat-status:empty { padding: 0; }
+@media (max-width: 580px) {
+  #chat .chat-window { width: calc(100vw - 24px); height: min(640px, calc(100dvh - 110px)); max-height: calc(100dvh - 110px); }
+  #chat .chat-heading { padding: 14px; gap: 8px; }
+  #chat .chat-heading strong { font-size: 15px; }
+  #chat #chat-output { padding: 8px 12px; }
+}

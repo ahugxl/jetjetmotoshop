@@ -1,0 +1,639 @@
+<!doctype html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+  <head th:replace="~{fragments/layout :: head('Hàng hóa và nhập kho')}"></head>
+  <body class="admin-page">
+    <header th:replace="~{fragments/layout :: navbar}"></header>
+    <main class="container operations-page" id="main">
+      <div th:replace="~{fragments/layout :: alerts}"></div>
+      <div class="page-heading">
+        <div>
+          <h1>Hàng hóa và nhập kho</h1>
+          <p class="page-description">
+            Quản lý phiên bản, xe vật lý và các lần nhập hàng tại cùng một nơi.
+          </p>
+        </div>
+        <div class="row-actions">
+          <button data-open="new-variant">Thêm phiên bản</button
+          ><button data-open="new-receipt">Nhập hàng</button
+          ><button class="secondary" data-open="new-vehicle">
+            Bổ sung số khung
+          </button>
+        </div>
+      </div>
+      <nav class="crud-tabs">
+        <a
+          th:each="tab:${T(java.util.List).of('variants','vehicles','stock')}"
+          th:href="@{/admin/business/inventory(section=${tab},all=${all},q=${q})}"
+          th:attr="aria-current=${section==tab ? 'page' : null}"
+          th:text="${tab=='variants'?'Phiên bản và tồn kho':(tab=='vehicles'?'Xe trong kho':'Nhật ký nhập / xuất')}"
+        ></a>
+      </nav>
+      <form
+        class="crud-toolbar"
+        method="get"
+        action="/admin/business/inventory"
+      >
+        <input type="hidden" name="section" th:value="${section}" /><label
+          >Tìm hàng hóa<input
+            name="q"
+            th:value="${q}"
+            placeholder="Tên sản phẩm, SKU, màu hoặc số khung"
+            maxlength="150" /></label
+        ><label class="check-label"
+          ><input
+            type="checkbox"
+            name="all"
+            value="true"
+            th:checked="${all}"
+          />Hiển thị tất cả (kể cả đã ẩn / đã xuất)</label
+        ><button>Tìm kiếm</button
+        ><a
+          class="button secondary"
+          th:href="@{/admin/business/inventory(section=${section})}"
+          >Xóa bộ lọc</a
+        >
+      </form>
+      <div class="list-meta">
+        <span
+          th:text="|${listing.total} kết quả · Trang ${listing.page+1} / ${T(java.lang.Math).max(1,listing.pages)}|"
+        ></span>
+        <nav class="row-actions">
+          <a
+            class="button secondary"
+            th:if="${listing.page>0}"
+            th:href="@{/admin/business/inventory(section=${section},all=${all},q=${q},page=${listing.page-1})}"
+            >Trước</a
+          ><a
+            class="button secondary"
+            th:if="${listing.page+1<listing.pages}"
+            th:href="@{/admin/business/inventory(section=${section},all=${all},q=${q},page=${listing.page+1})}"
+            >Sau</a
+          >
+        </nav>
+      </div>
+      <div class="table-wrap" th:if="${section=='variants'}">
+        <table>
+          <thead>
+            <tr>
+              <th>Sản phẩm / Phiên bản</th>
+              <th>Màu / kích cỡ</th>
+              <th class="number">Giá bán / giá vốn</th>
+              <th class="number">Tồn kho</th>
+              <th>Hiển thị</th>
+              <th>Thao tác</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr th:each="row:${listing.rows}">
+              <td>
+                <strong th:text="${row.product_name}"></strong
+                ><small th:text="|${row.name} · ${row.sku}|"></small>
+              </td>
+              <td
+                th:text="|${row.color_name ?: '—'} / ${row.size ?: '—'}|"
+              ></td>
+              <td class="number">
+                <strong
+                  th:text="${row.price.signum()>0 ? view.value('price',row.price) : 'Liên hệ'}"
+                ></strong
+                ><small
+                  th:text="|Vốn: ${view.value('average_cost',row.average_cost)}|"
+                ></small>
+              </td>
+              <td class="number" th:text="${row.stock_quantity}"></td>
+              <td th:text="${row.active ? 'Đang bán':'Đã ẩn'}"></td>
+              <td>
+                <div class="row-actions">
+                  <button
+                    class="secondary"
+                    th:attr="data-open=|edit-${row.id}|"
+                  >
+                    Sửa
+                  </button>
+                  <form
+                    th:if="${row.stock_quantity==0}"
+                    th:action="@{/admin/business/variants/{id}/visibility(id=${row.id})}"
+                    method="post"
+                  >
+                    <input
+                      type="hidden"
+                      name="active"
+                      th:value="${!row.active}"
+                    /><button
+                      class="secondary"
+                      th:text="${row.active?'Ẩn':'Hiện lại'}"
+                    ></button>
+                  </form>
+                  <button
+                    class="secondary"
+                    th:attr="data-open=|cost-${row.id}|"
+                  >
+                    Giá vốn</button
+                  ><button
+                    class="secondary"
+                    th:if="${row.product_type=='ACCESSORY'}"
+                    th:attr="data-open=|adjust-${row.id}|"
+                  >
+                    Điều chỉnh tồn</button
+                  ><button
+                    class="secondary"
+                    th:attr="data-open=|transfer-${row.id}|"
+                  >
+                    Chuyển tồn</button
+                  ><a
+                    class="button secondary"
+                    th:href="@{/admin/business/products/{id}/reconcile(id=${row.product_id})}"
+                    >Đối soát</a
+                  >
+                </div>
+                <dialog class="crud-dialog" th:id="|edit-${row.id}|">
+                  <div class="dialog-heading">
+                    <h2>Sửa phiên bản</h2>
+                    <button type="button" class="button secondary" data-close>
+                      Đóng
+                    </button>
+                  </div>
+                  <form
+                    class="operation-form"
+                    th:action="@{/admin/business/variants}"
+                    method="post"
+                  >
+                    <input type="hidden" name="id" th:value="${row.id}" /><input
+                      type="hidden"
+                      name="productId"
+                      th:value="${row.product_id}"
+                    /><input
+                      type="hidden"
+                      name="stockQuantity"
+                      th:value="${row.stock_quantity}"
+                    /><label
+                      >Mã hàng riêng (SKU)<input
+                        name="sku"
+                        type="text"
+                        th:value="${row.sku}"
+                        required
+                        maxlength="64"
+                      /><small
+                        >Mã duy nhất cho phiên bản, ví dụ WINNER-RED-ABS.</small
+                      ></label
+                    ><label
+                      >Tên phiên bản<input
+                        name="name"
+                        type="text"
+                        th:value="${row.name}"
+                        required
+                        maxlength="150"
+                      /><small
+                        >Ví dụ ABS tiêu chuẩn, Đặc biệt hoặc kích cỡ L.</small
+                      ></label
+                    ><label
+                      >Mã màu<input
+                        name="colorCode"
+                        type="text"
+                        th:value="${row.color_code}"
+                        pattern="[a-z0-9][a-z0-9_-]{0,39}"
+                      /><small
+                        >Chữ thường, số, dấu gạch; để trống nếu không chia
+                        màu.</small
+                      ></label
+                    ><label
+                      >Tên màu<input
+                        name="colorName"
+                        type="text"
+                        th:value="${row.color_name}"
+                        maxlength="80"
+                      /><small>Ví dụ Đỏ đen; hiển thị cho khách.</small></label
+                    ><label
+                      >Kích cỡ<input
+                        name="size"
+                        type="text"
+                        th:value="${row.size}"
+                        maxlength="50"
+                      /><small
+                        >Dùng cho phụ kiện; có thể để trống.</small
+                      ></label
+                    ><label
+                      >Giá bán (đồng)<input
+                        name="price"
+                        type="number"
+                        th:value="${row.price}"
+                        required
+                        min="0"
+                        step="1"
+                      /><small
+                        >Nhập số nguyên. 0 nghĩa là khách phải liên hệ báo
+                        giá.</small
+                      ></label
+                    ><label
+                      >Bảo hành (tháng)<input
+                        name="warrantyMonths"
+                        type="number"
+                        th:value="${row.warranty_months}"
+                        required
+                        min="0"
+                        max="120"
+                      /><small
+                        >0 là không bảo hành; tối đa 120 tháng.</small
+                      ></label
+                    ><label class="check-label"
+                      ><input
+                        type="checkbox"
+                        name="active"
+                        value="true"
+                        th:checked="${row.active}"
+                      />
+                      Đang hiển thị bán</label
+                    >
+                    <p class="form-note">
+                      Không thể ẩn phiên bản còn tồn kho. Thay đổi số lượng bằng
+                      Nhập kho hoặc Điều chỉnh tồn.
+                    </p>
+                    <button>Lưu phiên bản</button>
+                  </form>
+                </dialog>
+                <dialog class="crud-dialog" th:id="|cost-${row.id}|">
+                  <div class="dialog-heading">
+                    <h2>Cập nhật giá vốn</h2>
+                    <button type="button" class="button secondary" data-close>
+                      Đóng
+                    </button>
+                  </div>
+                  <form
+                    class="operation-form"
+                    th:action="@{/admin/business/variants/{id}/opening-cost(id=${row.id})}"
+                    method="post"
+                  >
+                    <label
+                      >Giá vốn bình quân (đồng)<input
+                        name="cost"
+                        type="number"
+                        th:value="${row.average_cost}"
+                        required
+                        min="0"
+                        step="1"
+                      /><small
+                        >Giá nhập dùng cho đơn phát sinh sau khi cập nhật; không
+                        thay đổi giá vốn đã chốt trên đơn cũ.</small
+                      ></label
+                    ><label
+                      >Lý do<input name="reason" type="text" required /><small
+                        >Nêu căn cứ điều chỉnh giá vốn.</small
+                      ></label
+                    ><button>Lưu giá vốn</button>
+                  </form>
+                </dialog>
+                <dialog class="crud-dialog" th:id="|adjust-${row.id}|">
+                  <div class="dialog-heading">
+                    <h2>Điều chỉnh tồn phụ kiện</h2>
+                    <button type="button" class="button secondary" data-close>
+                      Đóng
+                    </button>
+                  </div>
+                  <form
+                    class="operation-form"
+                    th:action="@{/admin/business/variants/{id}/stock(id=${row.id})}"
+                    method="post"
+                  >
+                    <label
+                      >Số lượng điều chỉnh<input
+                        name="quantity"
+                        type="number"
+                        required
+                      /><small
+                        >Nhập số dương để tăng, số âm để giảm. Nhập mua hàng có
+                        giá vốn bằng nút Nhập hàng.</small
+                      ></label
+                    ><label
+                      >Lý do<input name="reason" type="text" required /><small
+                        >Ví dụ kiểm kê, hư hỏng hoặc hao hụt.</small
+                      ></label
+                    ><button>Ghi nhận điều chỉnh</button>
+                  </form>
+                </dialog>
+                <dialog class="crud-dialog" th:id="|transfer-${row.id}|">
+                  <div class="dialog-heading">
+                    <h2>Chuyển tồn sang phiên bản khác</h2>
+                    <button type="button" class="button secondary" data-close>
+                      Đóng
+                    </button>
+                  </div>
+                  <form
+                    class="operation-form"
+                    th:action="@{/admin/business/variants/{id}/transfer(id=${row.id})}"
+                    method="post"
+                  >
+                    <label
+                      >Phiên bản nhận<select name="targetId" required>
+                        <option value="">Chọn phiên bản cùng sản phẩm</option>
+                        <option
+                          th:each="target:${choices.variants}"
+                          th:if="${target.product_id==row.product_id and target.id!=row.id}"
+                          th:value="${target.id}"
+                          th:text="|${target.name} · ${target.color_name ?: ''}|"
+                        ></option></select></label
+                    ><label
+                      >Số lượng<input
+                        name="quantity"
+                        type="number"
+                        value="1"
+                        required
+                        min="1"
+                      /><small
+                        >Nhập đúng thông tin in trên sản phẩm hoặc hồ sơ tương
+                        ứng.</small
+                      ></label
+                    ><label th:if="${row.product_type=='MOTORBIKE'}"
+                      >Xe cần chuyển<select name="unitIds" multiple required>
+                        <option
+                          th:each="unit:${choices.vehicles}"
+                          th:if="${unit.variant_id==row.id}"
+                          th:value="${unit.id}"
+                          th:text="|${unit.chassis_number} · ${unit.engine_number}|"
+                        ></option></select
+                      ><small
+                        >Giữ Ctrl để chọn đúng số xe cần chuyển.</small
+                      ></label
+                    ><button>Chuyển tồn</button>
+                  </form>
+                </dialog>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="table-wrap" th:if="${section=='vehicles'}">
+        <table>
+          <thead>
+            <tr>
+              <th>Mã xe</th>
+              <th>Sản phẩm / phiên bản</th>
+              <th>Số khung / số máy</th>
+              <th>Trạng thái</th>
+              <th>Giá vốn</th>
+              <th>Thao tác</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr th:each="row:${listing.rows}">
+              <td th:text="${row.id}"></td>
+              <td>
+                <strong th:text="${row.product_name}"></strong
+                ><small th:text="${row.variant_name}"></small>
+              </td>
+              <td>
+                <strong th:text="${row.chassis_number}"></strong
+                ><small th:text="${row.engine_number}"></small>
+              </td>
+              <td th:text="${view.value('status',row.status)}"></td>
+              <td
+                class="number"
+                th:text="${view.value('acquisition_cost',row.acquisition_cost)}"
+              ></td>
+              <td>
+                <a
+                  class="button secondary"
+                  th:if="${row.order_item_id!=null}"
+                  th:href="@{/admin/orders}"
+                  >Xem đơn hàng</a
+                ><button
+                  class="secondary"
+                  th:if="${row.status=='RETURN_INSPECTION' or row.status=='WAITING_REPAIR'}"
+                  th:attr="data-open=|inspect-${row.id}|"
+                >
+                  Kiểm tra xe
+                </button>
+                <dialog class="crud-dialog" th:id="|inspect-${row.id}|">
+                  <div class="dialog-heading">
+                    <h2>Kết luận kiểm tra xe</h2>
+                    <button type="button" class="button secondary" data-close>
+                      Đóng
+                    </button>
+                  </div>
+                  <form
+                    class="operation-form"
+                    th:action="@{/admin/business/vehicles/{id}/inspect(id=${row.id})}"
+                    method="post"
+                  >
+                    <label
+                      >Kết luận<select name="decision" required>
+                        <option value="RESTOCK">
+                          Đủ điều kiện nhập lại kho
+                        </option>
+                        <option value="REPAIR">Cần sửa chữa</option>
+                        <option value="SCRAP">Loại khỏi bán</option>
+                      </select></label
+                    ><label
+                      >Lý do<input name="reason" type="text" required /><small
+                        >Nhập đúng thông tin in trên sản phẩm hoặc hồ sơ tương
+                        ứng.</small
+                      ></label
+                    ><button>Lưu kết luận</button>
+                  </form>
+                </dialog>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <th:block th:if="${section=='stock'}">
+        <div th:replace="~{fragments/business :: rows(${listing.rows})}"></div>
+      </th:block>
+      <p class="empty-state" th:if="${#lists.isEmpty(listing.rows)}">
+        Không tìm thấy hàng hóa. Hãy đổi từ khóa hoặc bật Hiển thị tất cả.
+      </p>
+      <dialog class="crud-dialog" id="new-variant">
+        <div class="dialog-heading">
+          <h2>Thêm phiên bản</h2>
+          <button type="button" class="button secondary" data-close>
+            Đóng
+          </button>
+        </div>
+        <form
+          class="operation-form"
+          th:action="@{/admin/business/variants}"
+          method="post"
+        >
+          <label
+            >Sản phẩm<select name="productId" required>
+              <option value="">Chọn sản phẩm</option>
+              <option
+                th:each="product:${choices.products}"
+                th:value="${product.id}"
+                th:text="|${product.name} · ${product.sku}|"
+              ></option></select
+            ><small>Chọn mặt hàng chứa phiên bản này.</small></label
+          ><input type="hidden" name="stockQuantity" value="0" /><label
+            >Mã hàng riêng (SKU)<input
+              name="sku"
+              type="text"
+              required
+              maxlength="64"
+            /><small
+              >Mã duy nhất cho phiên bản, ví dụ WINNER-RED-ABS.</small
+            ></label
+          ><label
+            >Tên phiên bản<input
+              name="name"
+              type="text"
+              required
+              maxlength="150"
+            /><small
+              >Ví dụ ABS tiêu chuẩn, Đặc biệt hoặc kích cỡ L.</small
+            ></label
+          ><label
+            >Mã màu<input
+              name="colorCode"
+              type="text"
+              pattern="[a-z0-9][a-z0-9_-]{0,39}"
+            /><small
+              >Chữ thường, số, dấu gạch; để trống nếu không chia màu.</small
+            ></label
+          ><label
+            >Tên màu<input name="colorName" type="text" maxlength="80" /><small
+              >Ví dụ Đỏ đen; hiển thị cho khách.</small
+            ></label
+          ><label
+            >Kích cỡ<input name="size" type="text" maxlength="50" /><small
+              >Dùng cho phụ kiện; có thể để trống.</small
+            ></label
+          ><label
+            >Giá bán (đồng)<input
+              name="price"
+              type="number"
+              value="0"
+              required
+              min="0"
+              step="1"
+            /><small
+              >Nhập số nguyên. 0 nghĩa là khách phải liên hệ báo giá.</small
+            ></label
+          ><label
+            >Bảo hành (tháng)<input
+              name="warrantyMonths"
+              type="number"
+              value="0"
+              required
+              min="0"
+              max="120"
+            /><small>0 là không bảo hành; tối đa 120 tháng.</small></label
+          ><label class="check-label"
+            ><input type="checkbox" name="active" value="true" checked /> Đang
+            hiển thị bán</label
+          >
+          <p class="form-note">
+            Không thể ẩn phiên bản còn tồn kho. Thay đổi số lượng bằng Nhập kho
+            hoặc Điều chỉnh tồn.
+          </p>
+          <button>Lưu phiên bản</button>
+        </form>
+      </dialog>
+      <dialog class="crud-dialog" id="new-receipt">
+        <div class="dialog-heading">
+          <h2>Nhập hàng và ghi nhận giá vốn</h2>
+          <button type="button" class="button secondary" data-close>
+            Đóng
+          </button>
+        </div>
+        <form
+          class="operation-form"
+          th:action="@{/admin/business/receipts}"
+          method="post"
+        >
+          <input
+            type="hidden"
+            name="requestKey"
+            th:value="${requestKey}"
+          /><label
+            >Sản phẩm / phiên bản<select name="variantId" required>
+              <option value="">Chọn phiên bản</option>
+              <option
+                th:each="variant:${choices.variants}"
+                th:attr="data-type=${variant.product_type}"
+                th:value="${variant.id}"
+                th:text="|${variant.product_name} · ${variant.name} · ${variant.color_name ?: ''} · còn ${variant.stock_quantity}|"
+              ></option></select
+            ><small>Chọn đúng màu và kích cỡ cần nhập.</small></label
+          ><label
+            >Số lượng nhập<input
+              name="quantity"
+              type="number"
+              value="1"
+              required
+              min="1"
+              max="9999"
+            /><small
+              >Với xe, phải nhập đúng số dòng số khung / số máy tương
+              ứng.</small
+            ></label
+          ><label
+            >Giá vốn mỗi sản phẩm (đồng)<input
+              name="unitCost"
+              type="number"
+              required
+              min="0"
+              step="1"
+            /><small
+              >Giá mua một sản phẩm; hệ thống tính lại giá vốn bình quân.</small
+            ></label
+          ><label
+            >Số khung | số máy<textarea
+              name="serials"
+              maxlength="30000"
+              placeholder="KHUNG001 | MAY001"
+            ></textarea
+            ><small
+              >Bắt buộc với xe máy, mỗi xe một dòng; phụ kiện để trống.</small
+            ></label
+          ><label
+            >Ghi chú<textarea name="note" maxlength="1000"></textarea
+            ><small
+              >Không bắt buộc. Có thể ghi nguồn nhập hàng hoặc số chứng
+              từ.</small
+            ></label
+          ><button>Xác nhận nhập kho</button>
+        </form>
+      </dialog>
+      <dialog class="crud-dialog" id="new-vehicle">
+        <div class="dialog-heading">
+          <h2>Bổ sung thông tin xe vật lý</h2>
+          <button type="button" class="button secondary" data-close>
+            Đóng
+          </button>
+        </div>
+        <p>
+          Dùng khi số lượng tồn đã có nhưng chưa khai báo số khung. Để nhập thêm
+          hàng mới kèm giá vốn, dùng Nhập hàng.
+        </p>
+        <form
+          class="operation-form"
+          th:action="@{/admin/business/vehicles}"
+          method="post"
+        >
+          <label
+            >Sản phẩm / phiên bản<select name="variantId" required>
+              <option value="">Chọn phiên bản</option>
+              <option
+                th:each="variant:${choices.variants}"
+                th:attr="data-type=${variant.product_type}"
+                th:if="${variant.product_type=='MOTORBIKE'}"
+                th:value="${variant.id}"
+                th:text="|${variant.product_name} · ${variant.name} · ${variant.color_name ?: ''} · còn ${variant.stock_quantity}|"
+              ></option></select
+            ><small>Chọn đúng màu và kích cỡ cần nhập.</small></label
+          ><label
+            >Số khung<input name="chassisNumber" type="text" required /><small
+              >Nhập đúng thông tin in trên sản phẩm hoặc hồ sơ tương ứng.</small
+            ></label
+          ><label
+            >Số máy<input name="engineNumber" type="text" required /><small
+              >Nhập đúng thông tin in trên sản phẩm hoặc hồ sơ tương ứng.</small
+            ></label
+          ><input type="hidden" name="addStock" value="false" /><button>
+            Lưu xe vật lý
+          </button>
+        </form>
+      </dialog>
+    </main>
+    <footer th:replace="~{fragments/layout :: footer}"></footer>
+  </body>
+</html>

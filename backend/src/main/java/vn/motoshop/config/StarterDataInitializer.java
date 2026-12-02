@@ -43,6 +43,7 @@ public class StarterDataInitializer implements ApplicationRunner {
   private final PasswordEncoder passwords;
   private final OrderService orderService;
   private final StarterVectorInitializer starterVectors;
+  private final StarterBusinessInitializer starterBusiness;
   private final ProductIndexer productIndexer;
   private final ReviewService reviewService;
   private final OrderItemRepository orderItems;
@@ -81,6 +82,7 @@ public class StarterDataInitializer implements ApplicationRunner {
           "Starter catalog changed; use the import workflow or a new database");
     if (marker != null && "DONE".equals(marker.getString("status"))) {
       seedPurchasedReviews(file);
+      starterBusiness.initialize(file);
       states.updateOne(new Document("_id", "starter-catalog-v1"),
           new Document("$set", new Document("checksum", hash)));
       starterVectors.restore(root);
@@ -230,6 +232,7 @@ public class StarterDataInitializer implements ApplicationRunner {
           new Document("_id", "starter-catalog-v1"),
           new Document("$set", new Document("status", "DONE")));
       seedPurchasedReviews(file);
+      starterBusiness.initialize(file);
       starterVectors.restore(root);
       report(root);
     } finally {

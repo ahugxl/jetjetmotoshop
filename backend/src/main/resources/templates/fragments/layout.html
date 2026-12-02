@@ -13,8 +13,10 @@
     <link rel="stylesheet" th:href="@{/css/shop.css}" />
     <link rel="stylesheet" th:href="@{/css/react-theme.css}" />
     <link rel="stylesheet" th:href="@{/css/thymeleaf.css}" />
+    <link rel="stylesheet" th:if="${view.admin}" th:href="@{/css/admin-operations.css}" />
     <script defer th:src="@{/js/shop.js}"></script>
     <script defer th:src="@{/js/storefront.js}"></script>
+    <script defer th:if="${view.admin}" th:src="@{/js/admin-crud.js}"></script>
   </head>
   <body>
     <th:block th:fragment="navbar">
@@ -28,12 +30,9 @@
             <a href="/admin">Tổng quan</a><a href="/admin/products">Sản phẩm</a
             ><a href="/admin/references/brands">Danh mục / Thương hiệu</a
             ><a href="/admin/orders">Đơn hàng</a
-            ><a href="/admin/business/variants">Biến thể &amp; tồn kho</a
-            ><a href="/admin/business/vehicles">Xe vật lý</a
-            ><a href="/admin/business/receipts">Nhập kho</a
+            ><a href="/admin/business/inventory">Hàng hóa / Nhập kho</a
             ><a href="/admin/business/counter">Bán tại quầy</a
             ><a href="/admin/business/promotions">Khuyến mãi</a
-            ><a href="/admin/business/reviews">Đánh giá</a
             ><a href="/admin/business/returns">Đổi trả</a
             ><a href="/admin/business/warranties">Bảo hành</a
             ><a href="/admin/business/quotes">Báo giá</a
@@ -41,26 +40,10 @@
             ><a href="/admin/business/prices">Lịch sử giá</a
             ><a href="/admin/users">Người dùng</a
             ><a href="/admin/analytics">Hành vi khách hàng</a
-            ><a href="/admin/business/ai-audit">Nhật ký AI</a
-            ><a href="/admin/business/outbox">Đồng bộ dữ liệu</a
-            ><a href="/admin/business/media">Quản lý ảnh</a>
+            >
           </nav>
-          <form th:action="@{/admin/reindex}" method="post">
-            <button
-              class="button ghost"
-              data-confirm="Chạy lại toàn bộ chỉ mục tìm kiếm AI?"
-            >
-              Chạy lại toàn bộ chỉ mục
-            </button>
-          </form>
-          <form th:action="@{/admin/reindex(onlyMissing=true)}" method="post">
-            <button
-              class="button ghost"
-              data-confirm="Bổ sung các sản phẩm chưa có trong chỉ mục AI?"
-            >
-              Bổ sung chỉ mục còn thiếu
-            </button>
-          </form>
+
+
           <a class="admin-store" href="/">Về cửa hàng</a>
         </aside>
         <header class="admin-topbar">
@@ -252,10 +235,7 @@
               th:text="${p.name}"
             ></a>
           </h3>
-          <div
-            class="product-price"
-            th:text="${p.price > 0 ? (#lists.size(p.colors)>1 ? 'Từ ' : '') + #numbers.formatDecimal(p.price,0,'POINT',0,'COMMA') + ' ₫' : 'Liên hệ báo giá'}"
-          ></div>
+          <div class="product-price" th:with="offer=${promotionalPrices!=null?promotionalPrices.get(p.id):null}"><del th:if="${offer!=null and offer.discounted()}" th:text="${view.value('price',p.price)}"></del><p th:text="${p.price>0 ? (#lists.size(p.colors)>1 ? 'Từ ' : '')+view.value('price',offer==null?p.price:offer.price) : 'Liên hệ báo giá'}"></p><small class="promotion-gift" th:if="${offer!=null and !offer.gift.isEmpty()}" th:text="${offer.gift}"></small></div>
           <div class="product-meta">
             <span
               th:text="${p.avgRating > 0 ? ''+#numbers.formatDecimal(p.avgRating,1,1)+' ('+p.reviewCount+')' : 'Mới'}"
@@ -346,11 +326,9 @@
           <section class="chat-window">
             <div class="chat-heading">
               <strong>MotoShop · Tư vấn hành trình</strong
-              ><button type="button" id="chat-new" class="button ghost">
-                Cuộc trò chuyện mới
-              </button>
+              ><div class="chat-actions"><button type="button" id="chat-history-toggle" class="button ghost" aria-expanded="false" aria-controls="chat-history">Lịch sử</button><button type="button" id="chat-new" class="button ghost">Cuộc trò chuyện mới</button></div>
             </div>
-            <div id="chat-history"></div>
+            <div id="chat-history" hidden aria-label="Các cuộc trò chuyện cũ"></div>
             <div id="chat-output" aria-live="polite"></div>
             <form id="chat-form">
               <label class="sr-only" for="chat-message">Câu hỏi</label

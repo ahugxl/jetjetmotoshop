@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+  <head th:replace="~{fragments/layout :: head('Bán tại quầy')}"></head>
+  <body class="admin-page">
+    <header th:replace="~{fragments/layout :: navbar}"></header>
+    <main class="container operations-page" id="main">
+      <div th:replace="~{fragments/layout :: alerts}"></div>
+      <div class="page-heading">
+        <div>
+          <h1>Bán tại quầy</h1>
+          <p class="page-description">
+            Chọn nhiều sản phẩm, chọn xe theo số khung và lập đơn thanh toán
+            tiền mặt.
+          </p>
+        </div>
+      </div>
+      <div class="split-panels">
+        <section>
+          <h2>1. Chọn hàng</h2>
+          <label
+            >Tìm sản phẩm / màu<input
+              type="search"
+              id="counter-search"
+              placeholder="Nhập tên xe, phụ kiện hoặc màu"
+          /></label>
+          <p class="muted">
+            Giữ Ctrl để chọn nhiều dòng, sau đó nhấn Thêm hàng đã chọn.
+          </p>
+          <select
+            id="counter-catalog"
+            multiple
+            size="12"
+            aria-label="Danh sách phiên bản"
+          >
+            <option
+              th:each="variant:${choices.variants}"
+              th:if="${variant.price.signum()>0 and variant.stock_quantity>0}"
+              th:value="${variant.id}"
+              th:text="|${variant.product_name} · ${variant.name} · ${variant.color_name ?: ''} · ${view.value('price',variant.price)} · còn ${variant.stock_quantity}|"
+            ></option></select
+          ><button type="button" id="counter-add">Thêm hàng đã chọn</button>
+          <p class="muted">
+            Sản phẩm liên hệ báo giá: lập báo giá trước. Không tự nhập giá bán
+            tại quầy.
+          </p>
+        </section>
+        <section>
+          <h2>2. Thông tin khách hàng</h2>
+          <form
+            id="counter-sale"
+            class="operation-form"
+            th:action="@{/admin/business/counter}"
+            method="post"
+          >
+            <input
+              type="hidden"
+              name="requestId"
+              th:value="${requestKey}"
+            /><label
+              >Tài khoản khách<select id="counter-customer" name="customerId">
+                <option value="">Khách mua trực tiếp</option>
+                <option
+                  th:each="customer:${choices.customers}"
+                  th:value="${customer.id}"
+                  th:attr="data-name=${customer.full_name},data-phone=${customer.phone ?: ''}"
+                  th:text="|${customer.full_name} · ${customer.phone ?: 'Chưa có số điện thoại'}|"
+                ></option></select
+              ><small
+                >Không bắt buộc. Chọn tài khoản để khách theo dõi đơn.</small
+              ></label
+            ><label
+              >Họ tên khách<input
+                name="customerName"
+                required
+                maxlength="150" /></label
+            ><label
+              >Số điện thoại<input
+                name="phone"
+                required
+                pattern="[+0-9 .()\-]{8,20}" /></label
+            ><label
+              >Tiền mặt thu lần này (đồng)<input
+                name="cashReceived"
+                type="number"
+                min="0"
+                step="1"
+                value="0"
+                required
+              /><small
+                >Tự điền đủ số tiền sau khuyến mãi khi chọn hàng. Có thể giảm số tiền nếu khách chỉ trả một phần.</small
+              ></label
+            ><label
+              >Ghi chú<textarea name="note" maxlength="1000"></textarea>
+            </label>
+          </form>
+        </section>
+      </div>
+      <h2>3. Kiểm tra hàng bán</h2>
+      <p class="muted">
+        Mỗi xe cần chọn đúng số khung. Số lượng và khuyến mãi được kiểm tra lại
+        khi lập đơn.
+      </p>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Sản phẩm / phiên bản</th>
+              <th>Số lượng</th>
+              <th>Xe theo số khung</th>
+              <th>Giá niêm yết</th>
+              <th>Thao tác</th>
+            </tr>
+          </thead>
+          <tbody id="counter-lines"></tbody>
+        </table>
+      </div>
+      <p id="counter-empty" class="empty-state">
+        Chưa chọn hàng. Chọn sản phẩm ở bước 1.
+      </p>
+      <p id="counter-total" class="report-value" aria-live="polite"></p>
+      <p class="muted">
+        Các dòng hàng hiển thị giá niêm yết; tổng phải thu bên dưới đã tính khuyến mãi. Tiền mặt được điền sẵn theo tổng phải thu, hệ thống kiểm tra lại giá khi lập đơn.
+      </p>
+      <button form="counter-sale" id="counter-submit" disabled>
+        Lập đơn bán tại quầy
+      </button>
+      <script th:inline="javascript">
+        window.counterCatalog = /*[[${choices.variants}]]*/ [];
+        window.counterVehicles = /*[[${choices.vehicles}]]*/ [];
+      </script>
+      <script defer th:src="@{/js/admin-counter.js}"></script>
+    </main>
+    <footer th:replace="~{fragments/layout :: footer}"></footer>
+  </body>
+</html>

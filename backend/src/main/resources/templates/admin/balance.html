@@ -33,13 +33,8 @@
           </tr>
         </tbody>
       </table>
-      <form
-        th:action="@{/admin/business/products/{id}/reconcile(id=${balance.productId})}"
-        method="post"
-      >
-        <label>Lý do đối soát<input name="reason" required /></label
-        ><button>Cập nhật tổng từ biến thể</button>
-      </form>
+      <p>Đây là báo cáo đối soát. Nếu có chênh lệch, kiểm tra phiên bản và xe trong kho trước khi điều chỉnh.</p>
+      <a class="button ghost" href="/admin/business/variants">Về phiên bản và tồn kho</a>
     </main>
     <footer th:replace="~{fragments/layout :: footer}"></footer>
   </body>

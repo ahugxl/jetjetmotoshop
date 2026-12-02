@@ -317,42 +317,72 @@
     output.append(p);
     return p;
   };
+  const history = document.getElementById("chat-history");
+  const historyToggle = document.getElementById("chat-history-toggle");
+  let historyVersion = 0;
+  const hideHistory = () => {
+    historyVersion++;
+    if (history) history.hidden = true;
+    historyToggle?.setAttribute("aria-expanded", "false");
+  };
   async function loadHistory() {
-    const history = document.getElementById("chat-history");
-    history.replaceChildren();
+    if (!history || history.hidden) return;
+    const version = ++historyVersion;
+    history.textContent = "Đang tải lịch sử trò chuyện…";
     try {
       const rows = await (
         await api("/api/chat/history?anonymousId=" + anonymousId)
       ).json();
+      if (history.hidden || version !== historyVersion) return;
+      history.replaceChildren();
+      if (!rows.length) {
+        const empty = document.createElement("p");
+        empty.textContent = "Bạn chưa có cuộc trò chuyện nào.";
+        history.append(empty);
+      }
       rows.forEach((row) => {
         const button = document.createElement("button");
         button.type = "button";
         button.textContent =
-          row.messages.find((m) => m.role === "USER")?.text.slice(0, 45) ||
-          "Hội thoại";
+          row.messages
+            .find((message) => message.role === "USER")
+            ?.text.slice(0, 70) || "Cuộc trò chuyện";
         button.addEventListener("click", () => {
           if (chatBusy) return;
           conversationId = row.conversationId;
           output.replaceChildren();
-          row.messages.forEach((m) => addMessage(m.text));
+          row.messages.forEach((message) => addMessage(message.text));
+          chatStatus.textContent = "";
+          hideHistory();
+          output.scrollTop = output.scrollHeight;
         });
         history.append(button);
       });
     } catch (error) {
-      chatStatus.textContent = error.message;
+      if (version === historyVersion && !history.hidden)
+        history.textContent =
+          "Không tải được lịch sử. Bạn có thể đóng rồi mở lại để thử lại.";
     }
   }
-  chat?.addEventListener("toggle", () => {
-    if (chat.open) {
-      track("PAGE_VIEW", { source: "chat" });
+  historyToggle?.addEventListener("click", () => {
+    if (!history) return;
+    if (history.hidden) {
+      history.hidden = false;
+      historyToggle.setAttribute("aria-expanded", "true");
       loadHistory();
-    }
+    } else hideHistory();
+  });
+  chat?.addEventListener("toggle", () => {
+    if (chat.open) track("PAGE_VIEW", { source: "chat" });
+    else hideHistory();
   });
   document.getElementById("chat-new")?.addEventListener("click", () => {
     if (!chatBusy) {
       conversationId = undefined;
       output.replaceChildren();
       chatStatus.textContent = "";
+      hideHistory();
+      document.getElementById("chat-message")?.focus();
     }
   });
   document

@@ -20,7 +20,7 @@ public class VariantForm {
   @Size(max = 150)
   private String name;
 
-  @Pattern(regexp = "[a-z0-9][a-z0-9_-]{0,39}")
+  @Pattern(regexp = "(|[a-z0-9][a-z0-9_-]{0,39})")
   private String colorCode;
 
   @Size(max = 80)

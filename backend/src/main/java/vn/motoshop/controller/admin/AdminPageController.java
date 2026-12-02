@@ -67,7 +67,7 @@ public class AdminPageController {
     }
     model.addAttribute("order", order);
     model.addAttribute("cashReceived", received);
-    model.addAttribute("cashNextMin", received.add(new BigDecimal("0.01")));
+    model.addAttribute("cashNextMin", received.add(BigDecimal.ONE));
     model.addAttribute("cashRefunded", refunded);
     model.addAttribute("cashOutstanding", order.totalAmount().subtract(received).max(BigDecimal.ZERO));
     model.addAttribute("cashRefundable", received.subtract(refunded).max(BigDecimal.ZERO));
@@ -151,6 +151,8 @@ public class AdminPageController {
     }
     model.addAttribute("topProducts", topProducts);
     model.addAttribute("viewedProducts", viewedProducts);
+    model.addAttribute("from", from);
+    model.addAttribute("to", to);
     model.addAttribute("keywords", trackingAnalyticsService.topKeywords(from, to, 10));
     model.addAttribute("ctr", trackingAnalyticsService.ctr(from, to));
     return "admin/analytics";

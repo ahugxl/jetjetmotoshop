@@ -18,7 +18,7 @@
               <th>Mã đơn</th>
               <th>Khách hàng</th>
               <th>Trạng thái</th>
-              <th>Tổng</th>
+              <th>Tổng</th><th>Thao tác</th>
             </tr>
           </thead>
           <tbody>
@@ -38,6 +38,7 @@
               <td
                 th:text="${#numbers.formatDecimal(o.totalAmount,0,'POINT',0,'COMMA')} + ' ₫'"
               ></td>
+              <td><a class="button" th:href="@{/admin/orders/{id}(id=${o.id})}">Xem / xử lý đơn</a></td>
             </tr>
           </tbody>
         </table>

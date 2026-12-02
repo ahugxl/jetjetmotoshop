@@ -32,10 +32,16 @@ import vn.motoshop.service.*;
       "app.orders.outbox-delay=3600000",
       "app.security.jwt-secret=MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY="
     })
+@org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc
 @ActiveProfiles("dev")
 @vn.motoshop.config.CloudDatabaseTest
 @org.springframework.test.annotation.DirtiesContext
 class StoreBusinessIntegrationTest {
+  @Autowired BusinessQueryService businessQueries;
+  @Autowired QuoteRequestService quoteRequests;
+  @Autowired NegotiatedQuoteService negotiatedQuotes;
+  @Autowired InventoryPageService inventory;
+  @Autowired PromotionDisplayService promotionDisplay;
   @DynamicPropertySource
   static void database(DynamicPropertyRegistry registry) {
     vn.motoshop.config.ExternalTestDatabases.configure(
@@ -43,6 +49,7 @@ class StoreBusinessIntegrationTest {
   }
 
   @Autowired JdbcTemplate jdbc;
+  @Autowired org.springframework.test.web.servlet.MockMvc web;
 
   @Autowired UserRepository users;
 
@@ -1363,4 +1370,176 @@ class StoreBusinessIntegrationTest {
     store.assignOrderVehicle(first.id(),first.items().getFirst().id(),unit);
     assertThat(store.vehiclesForOrder(first.id())).anyMatch(vehicle -> unit.equals(vehicle.id()) && first.items().getFirst().id().equals(vehicle.orderItemId()));
   }
+
+  @Test
+  void adminPricePromotionAndQuoteQueriesReturnHumanNames() {
+    login(seller);
+    String sku = jdbc.queryForObject("select sku from product_variant where id=?",String.class,variant);
+    store.saveVariant(product,variant,sku,"Phiên bản đen","black","Đen","L",new BigDecimal("130"),5,12,true);
+    assertThat(businessQueries.admin("prices",0)).anySatisfy(row -> {
+      assertThat(row.get("product_name")).isNotNull();
+      assertThat(row.get("changed_by")).isEqualTo("Test");
+      assertThat(row.get("new_price")).isEqualTo(new BigDecimal("130.00"));
+    });
+    Long promotion = store.promotion(null,product,"Ưu đãi", "PERCENTAGE",BigDecimal.TEN,
+        Instant.now().minusSeconds(60),Instant.now().plusSeconds(3600),null,null,true);
+    assertThat(businessQueries.admin("promotions",0)).anyMatch(row -> promotion.equals(((Number)row.get("id")).longValue()) && row.get("product_name")!=null);
+    Long quote = negotiated.offer(new NegotiatedQuoteService.Offer(customer,variant,1,new BigDecimal("110"),Instant.now().plusSeconds(3600),null));
+    assertThat(commerce.list("quotes",0)).anyMatch(row -> quote.equals(((Number)row.get("id")).longValue())
+        && "Test".equals(row.get("customer_name")) && "OFFERED".equals(row.get("display_status")));
+  }
+
+  @Test
+  void quoteRejectsArchivedProductsAndOversizedMoney() {
+    login(seller);
+    assertThatThrownBy(() -> negotiated.offer(new NegotiatedQuoteService.Offer(customer,variant,1,
+        new BigDecimal("10000000000000"),Instant.now().plusSeconds(3600),null)))
+        .isInstanceOf(vn.motoshop.exception.ApiException.class);
+    jdbc.update("update product set status='ARCHIVED' where id=?",product);
+    assertThatThrownBy(() -> negotiated.offer(new NegotiatedQuoteService.Offer(customer,variant,1,
+        new BigDecimal("100"),Instant.now().plusSeconds(3600),null)))
+        .isInstanceOf(vn.motoshop.exception.ApiException.class);
+  }
+  @Test
+  void contactQuoteRequestRespondAndPurchaseProtectOwnershipAndAgreedPrice() {
+    login(customer);
+    QuoteRequestForm form=new QuoteRequestForm();form.setVariantId(variant);form.setMessage("Xin báo giá và tư vấn thời gian nhận hàng");
+    assertThatThrownBy(()->quoteRequests.request(form)).isInstanceOf(vn.motoshop.exception.ApiException.class);
+    jdbc.update("update product_variant set price=0 where id=?",variant);
+    quoteRequests.request(form);
+    assertThatThrownBy(()->quoteRequests.request(form)).isInstanceOf(vn.motoshop.exception.ApiException.class);
+    Long requestId=((Number)quoteRequests.mine().getFirst().get("id")).longValue();
+    login(seller);
+    Long quoteId=quoteRequests.respond(requestId,new NegotiatedQuoteService.Offer(999999L,999999L,99,new BigDecimal("135"),Instant.now().plusSeconds(3600),"Giá thỏa thuận"));
+    assertThat(jdbc.queryForObject("select customer_id from admin_quote where id=?",Long.class,quoteId)).isEqualTo(customer);
+    assertThat(jdbc.queryForObject("select variant_id from admin_quote where id=?",Long.class,quoteId)).isEqualTo(variant);
+    assertThatThrownBy(()->quoteRequests.respond(requestId,new NegotiatedQuoteService.Offer(null,null,1,new BigDecimal("135"),Instant.now().plusSeconds(3600),""))).isInstanceOf(vn.motoshop.exception.ApiException.class);
+    Long other=user("other"+UUID.randomUUID(),"ROLE_CUSTOMER");login(other);
+    assertThat(quoteRequests.mine()).isEmpty();
+    assertThatThrownBy(()->negotiatedQuotes.prepare(quoteId)).isInstanceOf(vn.motoshop.exception.ApiException.class);
+    login(customer);UUID draft=negotiatedQuotes.prepare(quoteId);
+    CheckoutForm checkoutForm=request(draft);
+    OrderDto confirmed=chatOrders.confirm(draft,new ChatOrderService.Confirm(checkoutForm,true,true));
+    assertThat(confirmed.items().getFirst().unitPrice()).isEqualByComparingTo("135");
+    assertThat(jdbc.queryForObject("select status from admin_quote where id=?",String.class,quoteId)).isEqualTo("ACCEPTED");
+    assertThat(confirmed.paymentMethod()).isEqualTo("CASH");
+  }
+
+  @Test
+  void inventorySearchHasBoundFiltersAndExplicitHiddenToggle() {
+    login(seller);
+    InventoryPageService.Listing listed=inventory.search("variants","Helmet",false,0);
+    assertThat(listed.rows()).anyMatch(row->variant.equals(((Number)row.get("id")).longValue()));
+    assertThatThrownBy(()->store.visibility(variant,false)).isInstanceOf(vn.motoshop.exception.ApiException.class);
+    store.adjustStock(variant,-5,"Kiểm kê hết hàng");
+    store.visibility(variant,false);
+    assertThat(inventory.search("variants",jdbc.queryForObject("select sku from product_variant where id=?",String.class,variant),false,0).total()).isZero();
+    assertThat(inventory.search("variants",jdbc.queryForObject("select sku from product_variant where id=?",String.class,variant),true,0).total()).isEqualTo(1);
+    assertThat(inventory.search("variants","%_no_result",true,0).total()).isZero();
+    assertThatThrownBy(()->inventory.search("unsafe","",true,0)).isInstanceOf(IllegalArgumentException.class);
+  }
+
+  @Test
+  void customerPromotionUsesCheckoutPricingAndExcludesExpiredPrograms() {
+    login(seller);
+    store.promotion(null,product,"Giảm mười phần trăm","PERCENTAGE",BigDecimal.TEN,Instant.now().minusSeconds(60),Instant.now().plusSeconds(3600),null,1,true);
+    store.promotion(null,product,"Đã hết hạn","FIXED_AMOUNT",new BigDecimal("100"),Instant.now().minusSeconds(3600),Instant.now().minusSeconds(60),null,1,true);
+    PromotionDisplayService.Display display=promotionDisplay.one(product,new BigDecimal("120"));
+    assertThat(display.original()).isEqualByComparingTo("120");assertThat(display.price()).isEqualByComparingTo("108");assertThat(display.discounted()).isTrue();
+  }
+
+  @Test
+  void counterWalkInCreatesDisabledInternalCustomerWithRequiredEmail() {
+    login(seller);
+    CounterSalesService.Sale sale=new CounterSalesService.Sale(UUID.randomUUID(),null,"Khách tại quầy","0901234567",List.of(new CounterSalesService.Line(product,variant,1,List.of())),BigDecimal.ZERO,"Bán trực tiếp");
+    OrderDto order=counter.sell(sale);
+    assertThat(order.status()).isEqualTo("READY_FOR_PICKUP");
+    Map<String,Object> account=jdbc.queryForMap("select email,enabled,role from users where id=?",order.userId());
+    assertThat(account.get("email").toString()).endsWith("@motoshop.invalid");assertThat(account.get("enabled")).isEqualTo(false);assertThat(account.get("role")).isEqualTo("ROLE_CUSTOMER");
+    assertThat(counter.sell(sale).id()).isEqualTo(order.id());
+  }
+
+  @Test
+  void stockTransferCarriesOpeningCostIntoTargetWeightedAverage() {
+    login(seller);
+    commerce.openingCost(variant,new BigDecimal("60"),"Giá vốn nguồn");
+    Long target=store.saveVariant(product,null,"COST-"+UUID.randomUUID(),"Phiên bản nhận",null,null,null,new BigDecimal("140"),0,12,true).id();
+    commerce.receiveStock(new CommerceOperationsService.StockReceipt(UUID.randomUUID(),target,2,new BigDecimal("100"),List.of(),"Nhập phiên bản nhận"));
+    store.transferStock(variant,target,1,List.of());
+    assertThat(jdbc.queryForObject("select average_cost from product_variant where id=?",BigDecimal.class,target)).isEqualByComparingTo("86.67");
+    assertThat(jdbc.queryForObject("select average_cost from product_variant where id=?",BigDecimal.class,variant)).isEqualByComparingTo("60");
+  }
+
+  @Test
+  void customerAfterSaleFormsUseDeliveredVehiclesAndPersistReturnAndWarranty() throws Exception {
+    Long returnedUnit=registeredBike();Long warrantyUnit=registeredBike();
+    OrderDto returned=order(1);login(seller);store.assignOrderVehicle(returned.id(),returned.items().getFirst().id(),returnedUnit);complete(returned);
+    OrderDto covered=order(1);login(seller);store.assignOrderVehicle(covered.id(),covered.items().getFirst().id(),warrantyUnit);complete(covered);
+    ShopPrincipal buyer=new ShopPrincipal(users.findById(customer).orElseThrow());
+    Long returnedItem=returned.items().getFirst().id(),coveredItem=covered.items().getFirst().id();
+    web.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get("/orders/"+returned.id()).with(org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user(buyer)))
+        .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.status().isOk())
+        .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.content().string(org.hamcrest.Matchers.containsString("name=\"vehicleUnitIds\"")));
+    web.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post("/account/items/"+returnedItem+"/return").with(org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user(buyer)).with(org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf()).param("quantity","1").param("reason","Cần trả xe"))
+        .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl("/orders/"+returned.id()+"#after-sales"))
+        .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.flash().attribute("error",org.hamcrest.Matchers.containsString("số khung")));
+    web.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post("/account/items/"+returnedItem+"/return").with(org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user(buyer)).with(org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf()).param("quantity","1").param("reason","Cần trả xe").param("vehicleUnitIds",returnedUnit.toString()))
+        .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl("/account/returns"));
+    assertThat(jdbc.queryForObject("select count(*) from return_request where order_item_id=? and status='PENDING'",Integer.class,returnedItem)).isEqualTo(1);
+    web.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post("/account/items/"+coveredItem+"/warranty").with(org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user(buyer)).with(org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf()).param("issue","Đèn báo lỗi").param("vehicleUnitId",warrantyUnit.toString()))
+        .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl("/account/warranties"));
+    assertThat(jdbc.queryForObject("select count(*) from warranty_claim where order_item_id=? and vehicle_unit_id=? and status='PENDING'",Integer.class,coveredItem,warrantyUnit)).isEqualTo(1);
+    Long other=user("otherAfterSale"+UUID.randomUUID(),"ROLE_CUSTOMER");login(other);
+    assertThat(commerce.customerOrderVehicles(returned.id())).isEmpty();
+    assertThat(store.customerOrderForItem(returnedItem)).isNull();
+  }
+
+  @Test
+  void restoringArchivedProductPreservesItsInventoryAndRequiresAdmin() {
+    login(seller);int before=jdbc.queryForObject("select stock_quantity from product where id=?",Integer.class,product);
+    catalog.archive(product);assertThat(jdbc.queryForObject("select status from product where id=?",String.class,product)).isEqualTo("ARCHIVED");
+    catalog.restore(product);catalog.restore(product);
+    assertThat(jdbc.queryForObject("select status from product where id=?",String.class,product)).isEqualTo("ACTIVE");
+    assertThat(jdbc.queryForObject("select stock_quantity from product where id=?",Integer.class,product)).isEqualTo(before);
+    login(customer);assertThat(catalog.get(product.toString(),false).id()).isEqualTo(product);
+    assertThatThrownBy(()->catalog.restore(product)).isInstanceOf(org.springframework.security.access.AccessDeniedException.class);
+    login(seller);jdbc.update("update product set status='DRAFT' where id=?",product);
+    assertThatThrownBy(()->catalog.restore(product)).hasMessageContaining("lưu trữ");
+  }
+
+  @Test
+  void cashCollectionAddsOnlyMissingAmountAndRetryDoesNotChargeTwice() {
+    OrderDto order=order(1);login(seller);
+    store.collectCash(order.id(),new BigDecimal("20"),BigDecimal.ZERO);
+    assertThat(store.adminOrderCash(order.id())).isEqualByComparingTo("20");
+    store.collectCash(order.id(),new BigDecimal("100"),new BigDecimal("20"));
+    store.collectCash(order.id(),new BigDecimal("100"),new BigDecimal("20"));
+    assertThat(store.adminOrderCash(order.id())).isEqualByComparingTo("120");
+    assertThatThrownBy(()->store.collectCash(order.id(),BigDecimal.ONE,new BigDecimal("120"))).isInstanceOf(vn.motoshop.exception.ApiException.class);
+  }
+
+  @Test
+  void refundBalancesUseRecordedNonVoidedPaymentsAndOnlyAllowOutstandingAmount() {
+    OrderDto order=order(1);complete(order);login(customer);
+    Long request=store.requestReturn(order.items().getFirst().id(),1,"Trả phụ kiện",List.of());
+    login(seller);store.resolveReturn(request,true,true,"REF-"+UUID.randomUUID(),true);
+    Map<String,Object> full=null;for(Map<String,Object> row:businessQueries.admin("returns",0))if(request.equals(((Number)row.get("id")).longValue()))full=row;
+    assertThat((BigDecimal)full.get("refund_paid")).isEqualByComparingTo("120");assertThat((BigDecimal)full.get("refund_remaining")).isZero();assertThat((BigDecimal)full.get("refund_payable")).isZero();
+    jdbc.update("update refund set voided=true where return_request_id=?",request);
+    lifecycle.settleReturnRefund(request,new BigDecimal("30"),"PARTIAL-"+UUID.randomUUID());
+    Map<String,Object> partial=null;for(Map<String,Object> row:businessQueries.admin("returns",0))if(request.equals(((Number)row.get("id")).longValue()))partial=row;
+    assertThat((BigDecimal)partial.get("refund_paid")).isEqualByComparingTo("30");assertThat((BigDecimal)partial.get("refund_payable")).isEqualByComparingTo("90");
+    String key="REST-"+UUID.randomUUID();lifecycle.settleReturnRefund(request,new BigDecimal("90"),key);lifecycle.settleReturnRefund(request,new BigDecimal("90"),key);
+    assertThatThrownBy(()->lifecycle.settleReturnRefund(request,BigDecimal.ONE,"EXTRA-"+UUID.randomUUID())).isInstanceOf(vn.motoshop.exception.ApiException.class);
+  }
+
+  @Test
+  void counterDefaultsCanUseSamePromotionTotalAsActualCashSale() {
+    login(seller);store.promotion(null,product,"Giảm 10%","PERCENTAGE",BigDecimal.TEN,Instant.now().minusSeconds(60),Instant.now().plusSeconds(3600),null,1,true);
+    CounterLineForm input=new CounterLineForm();input.setProductId(product);input.setVariantId(variant);input.setQuantity(2);
+    BigDecimal payable=counter.preview(List.of(input));assertThat(payable).isEqualByComparingTo("216");
+    OrderDto order=counter.sell(new CounterSalesService.Sale(UUID.randomUUID(),customer,"Khách","0900000000",List.of(new CounterSalesService.Line(product,variant,2,List.of())),payable,"Bán đủ tiền"));
+    assertThat(order.totalAmount()).isEqualByComparingTo(payable);assertThat(store.adminOrderCash(order.id())).isEqualByComparingTo(payable);
+  }
+
 }

@@ -8,18 +8,35 @@ import lombok.Setter;
 @Getter
 @Setter
 public class StockForm {
-  @Positive private Long variantId;
-  @Positive private Long targetId;
+  public interface Vehicle {}
+
+  public interface Transfer {}
+
+  @NotNull(groups = Vehicle.class)
+  @Positive(groups = {jakarta.validation.groups.Default.class, Vehicle.class})
+  private Long variantId;
+
+  @NotNull(groups = Transfer.class)
+  @Positive(groups = {jakarta.validation.groups.Default.class, Transfer.class})
+  private Long targetId;
+
+  @Min(value = 1, groups = Transfer.class)
   private int quantity;
 
   @NotBlank
   @Size(max = 1000)
   private String reason;
 
-  @Size(max = 100)
+  @NotBlank(groups = Vehicle.class)
+  @Size(
+      max = 100,
+      groups = {jakarta.validation.groups.Default.class, Vehicle.class})
   private String chassisNumber;
 
-  @Size(max = 100)
+  @NotBlank(groups = Vehicle.class)
+  @Size(
+      max = 100,
+      groups = {jakarta.validation.groups.Default.class, Vehicle.class})
   private String engineNumber;
 
   private boolean addStock;

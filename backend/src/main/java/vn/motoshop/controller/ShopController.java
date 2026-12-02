@@ -16,8 +16,9 @@ import vn.motoshop.service.SemanticSearchService;
 
 @Controller
 @RequiredArgsConstructor
-public class ShopController {
+public class         ShopController {
   private final ProductFacade productFacade;
+  private final PromotionDisplayService promotionDisplay;
   private final StoreBusinessService storeBusinessService;
   private final ReferenceService referenceService;
   private final ReviewService reviewService;
@@ -30,6 +31,9 @@ public class ShopController {
     model.addAttribute(
         "products",
         productFacade.list(ProductType.MOTORBIKE, null, null, null, null, null, 0, 4, "newest", false).content());
+    @SuppressWarnings("unchecked")
+    List<ProductDto> homeProducts=(List<ProductDto>)model.getAttribute("products");
+    model.addAttribute("promotionalPrices",promotionDisplay.products(homeProducts));
     return "shop/home";
   }
 
@@ -73,6 +77,7 @@ public class ShopController {
       }
     }
     model.addAttribute("products", displayedProducts);
+    model.addAttribute("promotionalPrices",promotionDisplay.products(displayedProducts));
     model.addAttribute("brands", referenceService.brands(0, 100).content());
     model.addAttribute("categories", referenceService.categories(0, 100).content());
     model.addAttribute("q", keyword);
@@ -134,6 +139,7 @@ public class ShopController {
     model.addAttribute("pickupOnly", product.type() == ProductType.MOTORBIKE);
 
     model.addAttribute("selectedVariant", selectedVariant);
+    model.addAttribute("promotion",promotionDisplay.one(product.id(),selectedVariant==null?product.price():selectedVariant.price()));
     model.addAttribute(
         "selectedPrice", selectedVariant == null ? product.price() : selectedVariant.price());
     model.addAttribute("product", product);
@@ -149,6 +155,8 @@ public class ShopController {
         "gallery",
         color != null && !color.gallery().isEmpty() ? color.gallery() : product.gallery());
     model.addAttribute("reviews", reviewService.list(product.id(), 0, 20).content());
+    model.addAttribute("ownReview", reviewService.mineForProduct(product.id()));
+    model.addAttribute("canReview", reviewService.canReview(product.id()));
     return "shop/detail";
   }
 

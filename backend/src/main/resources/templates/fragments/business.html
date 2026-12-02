@@ -4,11 +4,10 @@
     <nav th:fragment="customer-nav" class="business-nav" aria-label="Tài khoản">
       <a th:href="@{/account/addresses}">Địa chỉ</a
       ><a th:href="@{/account/wishlist}">Yêu thích</a
-      ><a th:href="@{/account/reviews}">Đánh giá</a
       ><a th:href="@{/account/returns}">Đổi trả</a
       ><a th:href="@{/account/warranties}">Bảo hành</a
       ><a th:href="@{/account/quotes}">Báo giá</a
-      ><a th:href="@{/account/chat-orders}">Xác nhận báo giá</a
+      ><a th:href="@{/account/chat-orders}">Đơn từ trò chuyện AI</a
       ><a th:href="@{/account/password}">Đổi mật khẩu</a>
     </nav>
     <nav
@@ -17,9 +16,7 @@
       aria-label="Nghiệp vụ cửa hàng"
       xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
     >
-      <a th:href="@{/admin/business/variants}">Biến thể &amp; kho</a
-      ><a th:href="@{/admin/business/vehicles}">Xe vật lý</a
-      ><a sec:authorize="hasRole('ADMIN')" th:href="@{/admin/business/receipts}">Nhập kho</a
+      <a th:href="@{/admin/business/inventory}">Hàng hóa / Nhập kho</a
       ><a th:href="@{/admin/business/counter}">Bán tại quầy</a
       ><a th:href="@{/admin/business/promotions}">Khuyến mãi</a
       ><a th:href="@{/admin/business/quotes}">Báo giá</a
@@ -28,27 +25,21 @@
       ><a th:href="@{/admin/business/profit}">Lợi nhuận</a
       ><a th:href="@{/admin/business/stock}">Lịch sử kho</a
       ><a th:href="@{/admin/business/prices}">Lịch sử giá</a
-      ><a th:href="@{/admin/business/outbox}">Đồng bộ</a
-      ><a th:href="@{/admin/business/reviews}">Kiểm duyệt đánh giá</a
-      ><a sec:authorize="hasRole('ADMIN')" th:href="@{/admin/business/media}"
-        >Ảnh</a
       ><a sec:authorize="hasRole('ADMIN')" th:href="@{/admin/references/brands}"
         >Hãng &amp; danh mục</a
-      ><a sec:authorize="hasRole('ADMIN')" th:href="@{/admin/business/ai-audit}"
-        >Nhật ký AI</a
-      ><a th:href="@{/admin}">Dashboard</a>
+      ><a th:href="@{/admin}">Tổng quan</a>
     </nav>
     <div th:fragment="rows(rows)" class="table-wrap">
       <p th:if="${#lists.isEmpty(rows)}">Chưa có dữ liệu.</p>
       <table th:unless="${#lists.isEmpty(rows)}">
         <thead>
           <tr>
-            <th th:each="entry:${rows[0]}" th:text="${entry.key}"></th>
+            <th th:each="entry:${rows[0]}" th:if="${view.visible(entry.key)}" th:text="${view.label(entry.key)}"></th>
           </tr>
         </thead>
         <tbody>
           <tr th:each="row:${rows}">
-            <td th:each="entry:${row}" th:text="${entry.value}"></td>
+            <td th:each="entry:${row}" th:if="${view.visible(entry.key)}" th:text="${view.value(entry.key,entry.value)}"></td>
           </tr>
         </tbody>
       </table>

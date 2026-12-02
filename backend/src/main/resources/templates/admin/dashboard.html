@@ -4,7 +4,7 @@
   xmlns:th="http://www.thymeleaf.org"
   xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
 >
-  <head th:replace="~{fragments/layout :: head('Dashboard')}"></head>
+  <head th:replace="~{fragments/layout :: head('Tổng quan cửa hàng')}"></head>
   <body th:classappend="${view.admin ? 'admin-page' : ''}">
     <header th:replace="~{fragments/layout :: navbar}"></header>
     <main class="container" id="main">
@@ -40,7 +40,7 @@
             <tr th:each="d:${stats.revenue}">
               <th th:text="${d.day}"></th>
               <td>
-                <span th:text="|${d.amount} ₫|"></span
+                <span th:text="|${view.value('amount',d.amount)}|"></span
                 ><meter
                   min="0"
                   th:max="${#aggregates.sum(stats.revenue.![amount]) > 0 ? #aggregates.sum(stats.revenue.![amount]) : 1}"
@@ -78,8 +78,6 @@
           >Bán tại quầy</a
         ><a class="button secondary" href="/admin/analytics"
           >Xem hành vi khách hàng</a
-        ><a class="button secondary" href="/admin/business/ai-audit"
-          >Nhật ký tư vấn AI</a
         >
       </section>
     </main>

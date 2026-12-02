@@ -1,0 +1,40 @@
+<!doctype html>
+<html xmlns:th="http://www.thymeleaf.org">
+<body>
+<form th:fragment="promotion(promotion,choices)" class="form-card operation-form" th:action="@{/admin/business/promotions}" method="post">
+<input th:if="${promotion.get('id')!=null}" type="hidden" name="id" th:value="${promotion.get('id')}" />
+<label>Tên chương trình<input name="name" maxlength="150" required th:value="${promotion.get('name')}" placeholder="Ví dụ: Ưu đãi cuối tuần" />
+</label>
+<label>Sản phẩm áp dụng<select name="productId" required>
+<option value="">Chọn sản phẩm</option>
+<option th:each="product:${choices.products}" th:value="${product.id}" th:text="${product.name}" th:selected="${product.id==promotion.get('product_id')}">
+</option>
+</select>
+</label>
+<label>Hình thức ưu đãi<select name="type">
+<option value="PERCENTAGE" th:selected="${promotion.get('type')=='PERCENTAGE'}">Giảm phần trăm</option>
+<option value="FIXED_AMOUNT" th:selected="${promotion.get('type')=='FIXED_AMOUNT'}">Giảm số tiền</option>
+<option value="GIFT" th:selected="${promotion.get('type')=='GIFT'}">Tặng phụ kiện</option>
+</select>
+</label>
+<label>Mức giảm (% hoặc đồng)<input name="discount" type="number" min="0" step="0.01" required th:value="${promotion.get('discount_value')}" />
+<small>Giảm phần trăm: nhập 10 để giảm 10%. Tặng phụ kiện: nhập 0.</small>
+</label>
+<label>Bắt đầu (giờ Việt Nam)<input type="datetime-local" name="startAt" required th:value="${view.localTime(promotion.get('start_at'))}" />
+</label>
+<label>Kết thúc (giờ Việt Nam)<input type="datetime-local" name="endAt" required th:value="${view.localTime(promotion.get('end_at'))}" />
+</label>
+<label>Phụ kiện tặng kèm<select name="giftVariantId">
+<option value="">Không có quà tặng</option>
+<option th:each="variant:${choices.variants}" th:if="${variant.product_type=='ACCESSORY'}" th:value="${variant.id}" th:selected="${variant.id==promotion.get('gift_variant_id')}" th:text="|${variant.product_name} · ${variant.name} · còn ${variant.stock_quantity}|">
+</option>
+</select>
+</label>
+<label>Số quà trên mỗi sản phẩm mua<input type="number" name="giftQuantity" min="1" th:value="${promotion.get('gift_quantity')}" />
+</label>
+<label class="check-label">
+<input type="checkbox" name="active" value="true" th:checked="${promotion.get('active')}" /> Cho phép áp dụng trong thời gian đã chọn</label>
+<button type="submit" th:text="${promotion.get('id')==null ? 'Tạo chương trình' : 'Lưu thay đổi'}">Lưu</button>
+</form>
+</body>
+</html>

@@ -10,7 +10,7 @@
     <main class="container" id="main">
       <div th:replace="~{fragments/layout :: alerts}"></div>
 
-      <h1>Người dùng</h1>
+      <h1>Người dùng</h1><p class="page-description">Cập nhật quyền hoặc khóa tài khoản tại từng dòng.</p><label class="crud-toolbar">Tìm trong trang<input type="search" data-local-search=".user-row" placeholder="Tên đăng nhập hoặc email"/></label>
       <div class="table-wrap">
         <table>
           <tr>
@@ -19,7 +19,7 @@
             <th>Quyền</th>
             <th>Hoạt động</th>
           </tr>
-          <tr th:each="u:${result.content}">
+          <tr class="user-row" th:each="u:${result.content}">
             <td th:text="${u.username}"></td>
             <td th:text="${u.email}"></td>
             <td>
@@ -31,7 +31,7 @@
                   <option
                     th:each="r:${roles}"
                     th:value="${r}"
-                    th:text="${r}"
+                    th:text="${r.name()=='ROLE_ADMIN'?'Quản trị viên':'Khách hàng'}"
                     th:selected="${r.name()==u.role}"
                   ></option></select
                 ><button>Đổi quyền</button>

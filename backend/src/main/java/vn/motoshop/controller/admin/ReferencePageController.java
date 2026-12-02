@@ -20,6 +20,8 @@ public class ReferencePageController {
   public String list(@PathVariable String kind, Model model) {
     model.addAttribute("kind", kind);
     model.addAttribute("references", references.list(kind));
+    model.addAttribute("brands",references.list("brands"));
+    model.addAttribute("categories",references.list("categories"));
     return "admin/references";
   }
 
@@ -33,6 +35,12 @@ public class ReferencePageController {
     if (id == null) references.create(kind, input);
     else references.update(kind, id, input);
     return "redirect:/admin/references/" + kind;
+  }
+
+  @ExceptionHandler({vn.motoshop.exception.ApiException.class,org.springframework.validation.BindException.class,org.springframework.dao.DataIntegrityViolationException.class})
+  public String formError(Exception exception,org.springframework.web.servlet.mvc.support.RedirectAttributes flash) {
+    flash.addFlashAttribute("error",exception instanceof vn.motoshop.exception.ApiException ? exception.getMessage():"Tên hoặc mã đường dẫn không hợp lệ hoặc đã được sử dụng.");
+    return "redirect:/admin/references/brands";
   }
 
   @PostMapping("/{kind}/{id}/delete")

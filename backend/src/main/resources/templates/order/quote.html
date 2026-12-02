@@ -10,16 +10,17 @@
     <main class="container" id="main">
       <div th:replace="~{fragments/layout :: alerts}"></div>
       <h1>Xác nhận báo giá</h1>
+      <section th:fragment="confirmation">
       <p th:text="${draft.policy}"></p>
       <p th:text="|Báo giá hết hạn: ${draft.expiresAt}|"></p>
       <ul>
         <li
           th:each="item:${draft.quote.items}"
-          th:text="|${item.name} · ${item.variantName ?: ''} · ${item.color ?: ''} · ${item.size ?: ''} × ${item.quantity} · ${item.unitPrice} ₫|"
+          th:text="|${item.name} · ${item.variantName ?: ''} · ${item.color ?: ''} · ${item.size ?: ''} × ${item.quantity} · ${view.value('unit_price',item.unitPrice)}|"
         ></li>
       </ul>
       <p
-        th:text="|Tạm tính: ${draft.quote.subtotal} ₫; phí giao dự kiến: ${draft.quote.deliveryFee} ₫|"
+        th:text="|Tạm tính: ${view.value('amount',draft.quote.subtotal)}; phí giao dự kiến: ${view.value('amount',draft.quote.deliveryFee)}|"
       ></p>
       <form
         class="form-card"
@@ -64,6 +65,7 @@
       >
         <button>Hủy báo giá</button>
       </form>
+      </section>
     </main>
     <footer th:replace="~{fragments/layout :: footer}"></footer>
   </body>

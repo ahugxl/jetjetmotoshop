@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Giá vốn và lợi nhuận')}">
+</head>
+<body class="admin-page">
+<header th:replace="~{fragments/layout :: navbar}">
+</header>
+<main class="container operations-page" id="main">
+<div th:replace="~{fragments/layout :: alerts}">
+</div>
+<div class="page-heading">
+<div>
+<p class="eyebrow">Báo cáo bán hàng</p>
+<h1>Giá vốn &amp; lợi nhuận</h1>
+<p class="page-description">Tính theo đơn đã hoàn thành trong khoảng ngày, có điều chỉnh hàng trả lại và chi phí quà tặng.</p>
+</div>
+<a class="button ghost" href="/admin/business/variants">Khai báo giá vốn</a>
+</div>
+<form method="get" action="/admin/business/profit" class="report-filter">
+<label>Từ ngày<input type="date" name="from" th:value="${from}" required />
+</label>
+<label>Đến ngày<input type="date" name="to" th:value="${to}" required />
+</label>
+<button>Xem báo cáo</button>
+</form>
+<div class="report-figures">
+<section>
+<h2>Doanh thu sau trả hàng</h2>
+<p class="report-value" th:text="${view.value('price',profit.net_sales)}">
+</p>
+<small>Giá bán trên các dòng hàng còn được ghi nhận.</small>
+</section>
+<section>
+<h2>Giá vốn đã xác định</h2>
+<p class="report-value" th:text="${view.value('price',profit.known_cost)}">
+</p>
+<small>Bao gồm chi phí hàng và quà theo dữ liệu đã lưu.</small>
+</section>
+<section>
+<h2>Lợi nhuận gộp</h2>
+<p class="report-value" th:text="${profit.complete ? view.value('price',profit.profit) : 'Chưa đủ dữ liệu'}">
+</p>
+<small th:text="${profit.complete ? 'Doanh thu trừ giá vốn; chưa bao gồm chi phí vận hành.' : 'Chưa thể kết luận lợi nhuận vì có dòng hàng thiếu giá vốn.'}">
+</small>
+</section>
+</div>
+<p class="alert error" th:unless="${profit.complete}" th:text="|Có ${profit.unknown_cost_lines} dòng hàng chưa xác định được giá vốn tại lúc bán. Khai báo giá vốn cho hàng còn trong kho trước các lần bán tiếp theo; không dùng giá vốn mới để thay số liệu đơn cũ.|">
+</p>
+<section class="operation-panel">
+<h2>Cách đọc báo cáo</h2>
+<p>Giá vốn được chụp lại trên từng dòng đơn. Với xe, giá vốn có thể được xác định theo chiếc xe bàn giao. Với phụ kiện, nhập hàng cập nhật giá vốn bình quân.</p>
+<p>Không có đơn hoàn thành trong khoảng ngày thì các số tiền bằng 0. Thiếu giá vốn được báo rõ; hệ thống không tự coi giá vốn bằng 0 để tăng lợi nhuận.</p>
+</section>
+</main>
+<footer th:replace="~{fragments/layout :: footer}">
+</footer>
+</body>
+</html>

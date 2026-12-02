@@ -39,10 +39,9 @@
           <section class="purchase-panel">
             <p class="eyebrow" th:text="${product.brand.name}"></p>
             <h1 th:text="${product.name}"></h1>
-            <p
-              class="price"
-              th:text="${#numbers.formatDecimal(selectedPrice,0,'POINT',0,'COMMA')} + ' ₫'"
-            ></p>
+            <p class="price"><del th:if="${promotion!=null and promotion.discounted()}" th:text="${view.value('price',selectedPrice)}"></del> <strong th:text="${selectedPrice.signum()==0 ? 'Liên hệ báo giá' : view.value('price',promotion==null?selectedPrice:promotion.price)}"></strong></p>
+            <p class="promotion-gift" th:if="${promotion!=null and !promotion.gift.isEmpty()}" th:text="${promotion.gift}"></p>
+            <details class="contact-quote" th:if="${selectedPrice.signum()==0 and selectedVariant!=null}"><summary class="button">Liên hệ báo giá</summary><a class="button" sec:authorize="isAnonymous()" href="/login">Đăng nhập để nhận báo giá</a><form sec:authorize="hasRole('CUSTOMER')" class="form-card" th:action="@{/account/quote-requests}" method="post"><input type="hidden" name="variantId" th:value="${selectedVariant.id}"/><label>Nội dung yêu cầu (bắt buộc)<textarea name="message" required minlength="5" maxlength="1000" placeholder="Tôi muốn biết giá lăn bánh, thời gian có hàng và ưu đãi cho phiên bản này."></textarea></label><p>Bạn cần đăng nhập để gửi yêu cầu và nhận phản hồi trong Báo giá của tôi.</p><button>Gửi yêu cầu báo giá</button><a href="/account/quotes">Xem báo giá của tôi</a></form></details>
             <p th:text="|Tồn kho: ${selectedStock}|"></p>
             <fieldset
               class="color-options"
@@ -103,7 +102,7 @@
                   ></option></select></label
               ><button>Xem phiên bản</button>
             </form>
-            <form class="buy-form" th:action="@{/cart/add}" method="post">
+            <form class="buy-form" th:if="${selectedPrice.signum()>0}" th:action="@{/cart/add}" method="post">
               <input
                 th:if="${selectedVariant!=null}"
                 type="hidden"
@@ -162,7 +161,7 @@
           </section>
         </section>
         <section class="product-section">
-          <h2>Đánh giá sản phẩm</h2>
+          <h2 id="reviews">Đánh giá sản phẩm</h2>
           <article class="card" th:each="r:${reviews}">
             <strong th:text="|${r.rating}/5 · ${r.author}|"></strong>
             <p th:text="${r.content}"></p>
@@ -178,25 +177,36 @@
             </div>
           </article>
           <p th:if="${#lists.isEmpty(reviews)}">Chưa có đánh giá.</p>
+          <p sec:authorize="hasRole('CUSTOMER')" th:if="${!canReview}">
+            Bạn có thể đánh giá sau khi đơn mua sản phẩm này đã hoàn thành.
+          </p>
+          <p th:if="${ownReview != null and ownReview.hidden}">
+            Đánh giá của bạn đã bị ẩn. Vui lòng liên hệ cửa hàng để được hỗ trợ.
+          </p>
           <form
             sec:authorize="hasRole('CUSTOMER')"
-            th:action="@{/products/{id}/reviews(id=${product.id})}"
+            th:if="${canReview and (ownReview == null or !ownReview.hidden)}"
+            th:action="${ownReview == null} ? @{/products/{id}/reviews(id=${product.id})} : @{/products/{id}/reviews/edit(id=${product.id})}"
             method="post"
             enctype="multipart/form-data"
+            data-review-form
+            th:attr="data-existing-photos=${ownReview == null ? 0 : #lists.size(ownReview.images)}"
           >
+            <p th:if="${ownReview != null}">Bạn đã đánh giá sản phẩm này. Có thể cập nhật nội dung bên dưới.</p>
             <label
               >Điểm<input
                 name="rating"
                 type="number"
                 min="1"
                 max="5"
-                value="5"
+                th:value="${ownReview == null ? 5 : ownReview.rating}"
                 required /></label
             ><label
               >Nội dung<textarea
                 name="content"
                 maxlength="2000"
                 required
+                th:text="${ownReview == null ? '' : ownReview.content}"
               ></textarea></label
             ><label
               >Ảnh đánh giá (tối đa 5 ảnh PNG/JPEG, mỗi ảnh 8 MB)<input
@@ -205,7 +215,12 @@
                 accept="image/png,image/jpeg"
                 multiple
             /></label>
-            <button>Gửi đánh giá</button>
+            <div class="review-images" th:if="${ownReview != null}">
+              <img th:each="photo:${ownReview.images}" th:src="${photo}" alt="Ảnh đã lưu trong đánh giá của bạn" width="96" height="96" />
+            </div>
+            <p data-review-photo-status role="status"></p>
+            <div class="review-images" data-review-photo-previews></div>
+            <button th:text="${ownReview == null ? 'Gửi đánh giá' : 'Cập nhật đánh giá'}">Gửi đánh giá</button>
             <p>Chỉ khách đã mua sản phẩm được đánh giá.</p>
           </form>
         </section>
@@ -224,5 +239,6 @@
       </form>
     </main>
     <footer th:replace="~{fragments/layout :: footer}"></footer>
+    <script defer th:src="@{/js/review-photos.js}"></script>
   </body>
 </html>

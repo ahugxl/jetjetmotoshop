@@ -1,0 +1,217 @@
+<!doctype html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+  <head
+    th:replace="~{fragments/layout :: head(${view.title(resource)})}"
+  ></head>
+  <body class="admin-page">
+    <header th:replace="~{fragments/layout :: navbar}"></header>
+    <main class="container operations-page" id="main">
+      <div th:replace="~{fragments/layout :: alerts}"></div>
+      <div class="page-heading">
+        <div>
+          <h1 th:text="${view.title(resource)}"></h1>
+          <p class="page-description">
+            Tiếp nhận và xử lý yêu cầu phát sinh từ đơn đã bàn giao. Mở từng
+            dòng để xem và cập nhật.
+          </p>
+        </div>
+      </div>
+      <label class="crud-toolbar"
+        >Tìm trong trang<input
+          type="search"
+          data-local-search=".service-row"
+          placeholder="Tên sản phẩm, mã đơn hoặc nội dung yêu cầu"
+      /></label>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Đơn / sản phẩm</th>
+              <th>Yêu cầu</th>
+              <th>Trạng thái</th>
+              <th>Thao tác</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr class="service-row" th:each="row:${rows}">
+              <td>
+                <a
+                  class="button secondary"
+                  th:href="@{/admin/orders/{id}(id=${row.order_id})}"
+                  th:text="|Đơn #${row.order_id}|"
+                ></a
+                ><small th:text="${row.product_name_snapshot}"></small>
+              </td>
+              <td th:text="${resource=='returns'?row.reason:row.issue}"></td>
+              <td th:text="${resource=='returns' and row.status=='REFUNDED' and row.refund_remaining>0 ? 'Chưa hoàn đủ tiền' : view.value('status',row.status)}"></td>
+              <td>
+                <button
+                  class="secondary"
+                  th:attr="data-open=|service-${row.id}|"
+                >
+                  Xem / xử lý
+                </button>
+                <dialog class="crud-dialog" th:id="|service-${row.id}|">
+                  <div class="dialog-heading">
+                    <h2 th:text="|${view.title(resource)} #${row.id}|"></h2>
+                    <button class="secondary" type="button" data-close>
+                      Đóng
+                    </button>
+                  </div>
+                  <p th:text="${row.product_name_snapshot}"></p>
+                  <th:block th:if="${resource=='returns'}"
+                    ><p
+                      th:text="|Số lượng: ${row.quantity} · ${row.reason}|"
+                    ></p>
+                    <form
+                      th:if="${row.status=='PENDING'}"
+                      class="operation-form"
+                      th:action="@{/admin/business/returns/{id}/resolve(id=${row.id})}"
+                      method="post"
+                    >
+                      <input
+                        type="hidden"
+                        name="receiptKey"
+                        th:value="${requestKey}"
+                      /><label
+                        >Kết luận<select name="approved" required>
+                          <option value="true">Chấp nhận trả hàng</option>
+                          <option value="false">Từ chối</option>
+                        </select></label
+                      >
+                      <p class="form-note">
+                        Chấp nhận trả hàng sẽ ghi nhận hoàn tiền mặt. Chỉ chọn
+                        nhập lại kho khi hàng đủ điều kiện.
+                      </p>
+                      <label class="check-label"
+                        ><input
+                          type="checkbox"
+                          name="restock"
+                          value="true"
+                        />Hàng đủ điều kiện nhập lại kho</label
+                      ><label class="check-label"
+                        ><input
+                          type="checkbox"
+                          name="giftsReturned"
+                          value="true"
+                        />Đã nhận đủ quà tặng liên quan</label
+                      ><button>Lưu kết luận</button>
+                    </form>
+                    <form
+                      th:if="${row.status=='REFUNDED' and row.refund_payable>0}"
+                      class="operation-form"
+                      th:action="@{/admin/business/returns/{id}/refund(id=${row.id})}"
+                      method="post"
+                    >
+                      <input
+                        type="hidden"
+                        name="requestKey"
+                        th:value="${requestKey}"
+                      /><label
+                        >Tiền hoàn bổ sung (đồng)<input
+                          name="amount"
+                          type="number"
+                          min="1"
+                          step="1"
+                          th:max="${row.refund_payable}"
+                          th:value="${row.refund_payable}"
+                          required
+                        /><small
+                          >Chỉ nhập phần còn thiếu; hệ thống chặn hoàn vượt số
+                          được phép.</small
+                        ></label
+                      ><label>Lý do<input name="reason" required /></label
+                      ><button>Ghi nhận hoàn tiền</button>
+                    </form>
+                    <div th:if="${row.status=='REFUNDED'}">
+                      <p th:text="|Được hoàn: ${view.value('amount',row.refund_amount)}|"></p>
+                      <p th:text="|Đã hoàn: ${view.value('amount',row.refund_paid)} · Còn thiếu: ${view.value('amount',row.refund_remaining)}|"></p>
+                      <p th:if="${row.refund_remaining==0}"><strong>Đã hoàn đủ tiền. Không cần hoàn thêm.</strong></p>
+                      <p th:if="${row.refund_remaining>0 and row.refund_payable==0}">Cần kiểm tra các phiếu tiền mặt của đơn: không còn số tiền hợp lệ để hoàn bổ sung.</p>
+                    </div></th:block
+                  ><th:block th:if="${resource=='warranties'}"
+                    ><p th:text="${row.issue}"></p>
+                    <p th:text="${row.resolution}"></p>
+                    <form
+                      th:unless="${row.status=='RETURNED' or row.status=='REJECTED'}"
+                      class="operation-form"
+                      th:action="@{/admin/business/warranties/{id}/status(id=${row.id})}"
+                      method="post"
+                    >
+                      <label
+                        >Bước tiếp theo<select name="status" required>
+                          <option
+                            th:if="${row.status=='PENDING'}"
+                            value="RECEIVED"
+                          >
+                            Tiếp nhận
+                          </option>
+                          <option
+                            th:if="${row.status=='RECEIVED' or row.status=='WAITING_PARTS'}"
+                            value="IN_REPAIR"
+                          >
+                            Bắt đầu / tiếp tục sửa
+                          </option>
+                          <option
+                            th:if="${row.status=='IN_REPAIR'}"
+                            value="WAITING_PARTS"
+                          >
+                            Chờ linh kiện
+                          </option>
+                          <option
+                            th:if="${row.status=='IN_REPAIR'}"
+                            value="REPAIRED"
+                          >
+                            Đã sửa xong
+                          </option>
+                          <option
+                            th:if="${row.status=='REPAIRED'}"
+                            value="RETURNED"
+                          >
+                            Trả khách
+                          </option>
+                          <option
+                            th:if="${row.status=='PENDING' or row.status=='RECEIVED'}"
+                            value="REJECTED"
+                          >
+                            Từ chối bảo hành
+                          </option>
+                        </select></label
+                      ><label
+                        >Nội dung xử lý<input
+                          name="reason"
+                          required
+                          maxlength="1000"
+                        /><small
+                          >Ghi việc đã thực hiện hoặc lý do chuyển bước.</small
+                        ></label
+                      ><button>Cập nhật bảo hành</button>
+                    </form></th:block
+                  >
+                </dialog>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="empty-state" th:if="${#lists.isEmpty(rows)}">
+        Chưa có yêu cầu. Yêu cầu do khách tạo từ đơn đã hoàn thành.
+      </p>
+      <nav class="pagination">
+        <a
+          class="button secondary"
+          th:if="${page>0}"
+          th:href="@{/admin/business/{resource}(resource=${resource},page=${page-1})}"
+          >Trước</a
+        ><span th:text="|Trang ${page+1}|"></span
+        ><a
+          class="button secondary"
+          th:if="${#lists.size(rows)==50}"
+          th:href="@{/admin/business/{resource}(resource=${resource},page=${page+1})}"
+          >Sau</a
+        >
+      </nav>
+    </main>
+    <footer th:replace="~{fragments/layout :: footer}"></footer>
+  </body>
+</html>

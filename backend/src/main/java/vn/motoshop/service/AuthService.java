@@ -49,6 +49,7 @@ public class AuthService {
         email = request.email().toLowerCase(Locale.ROOT);
     if (request.password().getBytes(StandardCharsets.UTF_8).length > 72)
       throw new IllegalArgumentException("Mật khẩu quá dài");
+    if ("__walk_in__".equals(username)) throw ApiException.conflict("Tên đăng nhập được dành riêng cho hệ thống");
     if (users.existsByUsernameIgnoreCase(username) || users.existsByEmailIgnoreCase(email))
       throw ApiException.conflict("Tên đăng nhập hoặc email đã được sử dụng");
     User user = new User();

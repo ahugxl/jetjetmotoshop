@@ -10,7 +10,7 @@
     <main class="container" id="main">
       <div th:replace="~{fragments/layout :: alerts}"></div>
       <h1>Tài khoản & dịch vụ</h1>
-      <nav th:replace="~{fragments/business :: customer-nav}"></nav>
+      <nav th:replace="~{fragments/business :: customer-nav}"></nav><p th:if="${resource=='returns' or resource=='warranties'}">Để gửi yêu cầu mới, mở <a href="/orders">Đơn của tôi</a>, chọn đơn đã hoàn thành rồi bấm <strong>Yêu cầu trả hàng / bảo hành</strong>.</p>
       <section th:if="${resource=='addresses'}">
         <h2>Địa chỉ nhận hàng</h2>
         <article th:each="address:${addresses}" class="card">
@@ -146,7 +146,7 @@
           <ul>
             <li
               th:each="item:${draft.quote.items}"
-              th:text="|${item.name} · ${item.color ?: ''} · ${item.size ?: ''} × ${item.quantity}: ${item.unitPrice} ₫|"
+              th:text="|${item.name} · ${item.color ?: ''} · ${item.size ?: ''} × ${item.quantity}: ${view.value('amount',item.unitPrice)}|"
             ></li>
           </ul>
           <a th:href="@{/account/chat-orders/{id}(id=${draft.id})}"

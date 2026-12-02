@@ -213,9 +213,9 @@ public class StoreBusinessService {
     v.setProduct(p);
     v.setSku(sku);
     v.setName(name);
-    v.setColorCode(colorCode);
-    v.setColorName(colorName);
-    v.setSize(size);
+    v.setColorCode(colorCode==null || colorCode.isBlank()?null:colorCode.strip());
+    v.setColorName(colorName==null || colorName.isBlank()?null:colorName.strip());
+    v.setSize(size==null || size.isBlank()?null:size.strip());
     v.setPrice(price);
     v.setWarrantyMonths(warrantyMonths);
     v.setActive(active);
@@ -231,6 +231,16 @@ public class StoreBusinessService {
     changed.setPayload(productId.toString());
     db.persist(changed);
     return view(v);
+  }
+
+  @PreAuthorize("hasRole('ADMIN')")
+  public void visibility(Long id,boolean active) {
+    ProductVariant variant=required(ProductVariant.class,id);
+    lockProduct(variant.getProduct().getId());
+    db.refresh(variant,LockModeType.PESSIMISTIC_WRITE);
+    saveVariant(variant.getProduct().getId(),id,variant.getSku(),variant.getName(),
+        variant.getColorCode(),variant.getColorName(),variant.getSize(),variant.getPrice(),
+        variant.getStockQuantity(),variant.getWarrantyMonths(),active);
   }
 
   public void priceHistory(Product p, ProductVariant v, BigDecimal oldPrice, BigDecimal newPrice) {
@@ -295,14 +305,26 @@ public class StoreBusinessService {
         unit.setVariant(target);
       }
     }
+    int targetBefore=target.getStockQuantity();
+    BigDecimal movedCost=source.getAverageCost();
+    BigDecimal targetCost=target.getAverageCost();
+    BigDecimal combinedCost=null;
+    if(movedCost!=null && (targetBefore==0 || targetCost!=null))
+      combinedCost=(targetBefore==0?BigDecimal.ZERO:targetCost.multiply(BigDecimal.valueOf(targetBefore)))
+          .add(movedCost.multiply(BigDecimal.valueOf(quantity)))
+          .divide(BigDecimal.valueOf((long)targetBefore+quantity),2,java.math.RoundingMode.HALF_UP);
     source.setStockQuantity(source.getStockQuantity() - quantity);
-    target.setStockQuantity(Math.addExact(target.getStockQuantity(), quantity));
-    movement(product, source, -quantity, "TRANSFER_VARIANT", null);
-    movement(product, target, quantity, "TRANSFER_VARIANT", null);
+    target.setStockQuantity(Math.addExact(targetBefore, quantity));
+    target.setAverageCost(combinedCost);
+    movement(product, source, -quantity, "TRANSFER_VARIANT", null).setUnitCost(movedCost);
+    movement(product, target, quantity, "TRANSFER_VARIANT", null).setUnitCost(movedCost);
   }
 
   @PreAuthorize("hasRole('ADMIN')")
   public Long receiveVehicle(Long variantId, String chassis, String engine, boolean addStock) {
+    if(variantId==null || chassis==null || chassis.isBlank() || engine==null || engine.isBlank() || chassis.length()>100 || engine.length()>100)
+      throw ApiException.conflict("Hãy nhập phiên bản, số khung và số máy hợp lệ");
+    chassis=chassis.strip();engine=engine.strip();
     ProductVariant v = required(ProductVariant.class, variantId);
     Product p = lockProduct(v.getProduct().getId());
     db.refresh(v);
@@ -423,6 +445,13 @@ public class StoreBusinessService {
 
 
   @PreAuthorize("hasRole('ADMIN')")
+  public Long collectCash(Long orderId,BigDecimal additional,BigDecimal expectedReceived) {
+    if(additional==null || additional.signum()<=0 || expectedReceived==null || expectedReceived.signum()<0)
+      throw ApiException.conflict("Số tiền thu thêm không hợp lệ");
+    return confirmCash(orderId,expectedReceived.add(additional),expectedReceived);
+  }
+
+  @PreAuthorize("hasRole('ADMIN')")
   public Long confirmCash(Long orderId, BigDecimal receivedTotal, BigDecimal expectedReceived) {
     Order order = lockedOrder(orderId);
     if (receivedTotal == null || expectedReceived == null || receivedTotal.signum() < 0
@@ -488,6 +517,15 @@ public class StoreBusinessService {
     if (!"DONE".equals(order.getStatus()) || order.getDeliveredAt() == null)
       throw ApiException.conflict("Đơn chưa được bàn giao");
     return item;
+  }
+
+  @PreAuthorize("hasRole('CUSTOMER')")
+  @Transactional(readOnly=true)
+  public Long customerOrderForItem(Long itemId) {
+    List<Long> orderIds=db.createQuery(
+        "select i.order.id from OrderItem i where i.id=:item and i.order.user.id=:user",Long.class)
+        .setParameter("item",itemId).setParameter("user",current.id()).getResultList();
+    return orderIds.isEmpty()?null:orderIds.getFirst();
   }
 
   @PreAuthorize("hasRole('CUSTOMER')")

@@ -18,6 +18,10 @@
         th:text="|${order.customerName} · ${order.phone} · ${order.address}|"
       ></p>
       <p th:text="${order.note}"></p>
+      <p th:if="${order.status=='DONE'}">
+        <a class="button" href="#after-sales">Yêu cầu trả hàng / bảo hành</a>
+        <a href="/account/warranties">Theo dõi bảo hành</a>
+      </p>
       <table>
         <thead>
           <tr>
@@ -29,7 +33,16 @@
         </thead>
         <tbody>
           <tr th:each="i:${order.items}">
-            <td th:text="${i.productNameSnapshot}"></td>
+            <td>
+              <span th:text="${i.productNameSnapshot}"></span>
+              <a
+                class="button secondary"
+                th:if="${order.status=='DONE' and !i.gift}"
+                sec:authorize="hasRole('CUSTOMER')"
+                th:href="@{/products/{id}(id=${i.productId})} + '#reviews'"
+                >Đánh giá sản phẩm</a
+              >
+            </td>
             <td
               th:text="|${i.variantName ?: ''} · ${i.colorName ?: ''} · ${i.size ?: ''}|"
             ></td>
@@ -41,7 +54,7 @@
         </tbody>
       </table>
       <p
-        th:text="|Tổng tiền: ${order.totalAmount} ₫ · Cọc: ${order.depositAmount} ₫|"
+        th:text="|Tổng tiền: ${view.value('amount',order.totalAmount)} · Cọc: ${view.value('amount',order.depositAmount)}|"
       ></p>
       <form
         th:if="${order.status == 'NEW'}"
@@ -54,36 +67,125 @@
       <a th:href="@{/account/orders/{id}/documents(id=${order.id})}"
         >Chứng từ bán hàng</a
       >
-      <section th:if="${order.status=='DONE'}">
-        <article th:each="item:${order.items}">
+
+      <section id="after-sales" th:if="${order.status=='DONE'}">
+        <h2>Đổi trả và bảo hành</h2>
+        <p>
+          Chọn đúng sản phẩm và số khung đã nhận trong đơn này. Hệ thống kiểm
+          tra thời hạn và điều kiện khi gửi yêu cầu.
+        </p>
+        <article
+          class="card"
+          th:each="item:${order.items}"
+          th:if="${!item.gift}"
+          th:with="units=${vehiclesByItem.get(item.id)},motorbike=${item.productType!=null and item.productType.name()=='MOTORBIKE'}"
+        >
           <h3 th:text="${item.productNameSnapshot}"></h3>
-          <form
-            th:action="@{/account/items/{id}/return(id=${item.id})}"
-            method="post"
-          >
-            <label
-              >Số lượng trả<input
-                name="quantity"
-                type="number"
-                min="1"
-                th:max="${item.quantity}"
-                value="1" /></label
-            ><label>Lý do<input name="reason" required maxlength="255" /></label
-            ><label>Mã xe trả (nếu có)<input name="vehicleUnitIds" /></label
-            ><button>Yêu cầu trả hàng</button>
-          </form>
-          <form
-            th:if="${item.warrantyMonths>0}"
-            th:action="@{/account/items/{id}/warranty(id=${item.id})}"
-            method="post"
-          >
-            <label
-              >Mã xe bảo hành<input type="number" name="vehicleUnitId" /></label
-            ><label
-              >Tình trạng<input name="issue" required maxlength="255" /></label
-            ><button>Yêu cầu bảo hành</button>
-          </form>
+          <p
+            th:text="|${item.variantName ?: ''} · ${item.colorName ?: ''}|"
+          ></p>
+          <details>
+            <summary>Yêu cầu trả hàng</summary>
+            <form
+              class="form-card"
+              th:action="@{/account/items/{id}/return(id=${item.id})}"
+              method="post"
+            >
+              <label
+                >Số lượng trả (bắt buộc)<input
+                  name="quantity"
+                  type="number"
+                  min="1"
+                  th:max="${item.quantity}"
+                  value="1"
+                  required
+              /></label>
+              <label th:if="${motorbike}"
+                >Xe cần trả (bắt buộc)
+                <select
+                  name="vehicleUnitIds"
+                  required
+                  th:multiple="${item.quantity>1}"
+                  th:size="${item.quantity>1?3:1}"
+                >
+                  <option th:if="${#lists.size(units)!=1}" value="">
+                    Chọn số khung của xe đã nhận
+                  </option>
+                  <option
+                    th:each="unit:${units}"
+                    th:value="${unit.id}"
+                    th:selected="${#lists.size(units)==1}"
+                    th:text="|Số khung: ${unit.chassis_number} · Số máy: ${unit.engine_number ?: 'Không có'}|"
+                  ></option>
+                </select>
+                <small
+                  >Chọn đúng số xe bằng số lượng trả. Nếu trả nhiều xe, giữ Ctrl
+                  để chọn nhiều dòng.</small
+                >
+              </label>
+              <label
+                >Lý do trả hàng (bắt buộc)<textarea
+                  name="reason"
+                  required
+                  maxlength="255"
+                  placeholder="Mô tả lý do muốn trả và tình trạng hàng hiện tại."
+                ></textarea>
+              </label>
+              <p>Quà tặng đi kèm được cửa hàng kiểm tra cùng sản phẩm mua.</p>
+              <button th:disabled="${motorbike and #lists.isEmpty(units)}">
+                Gửi yêu cầu trả hàng
+              </button>
+            </form>
+          </details>
+          <details th:if="${item.warrantyMonths>0}">
+            <summary>Yêu cầu bảo hành</summary>
+            <p
+              th:text="|Thời hạn bảo hành của dòng hàng: ${item.warrantyMonths} tháng tính từ ngày bàn giao.|"
+            ></p>
+            <form
+              class="form-card"
+              th:action="@{/account/items/{id}/warranty(id=${item.id})}"
+              method="post"
+            >
+              <label th:if="${motorbike}"
+                >Xe cần bảo hành (bắt buộc)
+                <select name="vehicleUnitId" required>
+                  <option th:if="${#lists.size(units)!=1}" value="">
+                    Chọn số khung của xe đã nhận
+                  </option>
+                  <option
+                    th:each="unit:${units}"
+                    th:value="${unit.id}"
+                    th:selected="${#lists.size(units)==1}"
+                    th:text="|Số khung: ${unit.chassis_number} · Số máy: ${unit.engine_number ?: 'Không có'}|"
+                  ></option>
+                </select>
+              </label>
+              <label
+                >Tình trạng cần bảo hành (bắt buộc)<textarea
+                  name="issue"
+                  required
+                  maxlength="255"
+                  placeholder="Ví dụ: đèn báo lỗi, khó khởi động, phụ kiện hoạt động không ổn định."
+                ></textarea>
+              </label>
+              <button th:disabled="${motorbike and #lists.isEmpty(units)}">
+                Gửi yêu cầu bảo hành
+              </button>
+            </form>
+          </details>
+          <p th:if="${item.warrantyMonths==0}">
+            Dòng hàng này không có thời hạn bảo hành.
+          </p>
+          <p th:if="${motorbike and #lists.isEmpty(units)}">
+            Không có xe đã bàn giao còn thuộc dòng hàng này để gửi yêu cầu. Hãy
+            kiểm tra các yêu cầu trả hàng/bảo hành trước đó.
+          </p>
         </article>
+        <p>
+          <a href="/account/returns">Theo dõi yêu cầu trả hàng</a> ·
+          <a href="/account/warranties">Theo dõi yêu cầu bảo hành</a>
+        </p>
       </section>
     </main>
     <footer th:replace="~{fragments/layout :: footer}"></footer>

@@ -10,8 +10,8 @@
     <main class="container" id="main">
       <div th:replace="~{fragments/layout :: alerts}"></div>
 
-      <h1>Sản phẩm</h1>
-      <a class="btn" th:href="@{/admin/products/new}">Thêm sản phẩm</a>
+      <h1>Sản phẩm</h1><p class="page-description">Danh sách hàng hóa đang bán, bản nháp và đã ẩn. Mỗi dòng có thao tác riêng.</p><form class="crud-toolbar" action="/admin/products" method="get"><label>Tìm sản phẩm<input name="q" th:value="${q}" placeholder="Tên sản phẩm hoặc SKU"/></label><label class="check-label"><input type="checkbox" name="activeOnly" value="true" th:checked="${activeOnly}" data-auto-submit />Chỉ hiện sản phẩm đang bán</label><button>Tìm kiếm</button></form>
+      <a class="button" th:href="@{/admin/products/new}">Thêm sản phẩm</a>
       <div class="table-wrap">
         <table>
           <thead>
@@ -28,25 +28,24 @@
             <tr th:each="p:${result.content}">
               <td th:text="${p.sku}"></td>
               <td th:text="${p.name}"></td>
-              <td th:text="${p.price}"></td>
+              <td th:text="${p.price.signum()>0 ? view.value('price',p.price):'Liên hệ'}"></td>
               <td th:text="${p.stockQuantity}"></td>
-              <td th:text="${p.status}"></td>
+              <td th:text="${p.status==null?'Chưa xác định':(p.status.name()=='ACTIVE'?'Đang bán':(p.status.name()=='DRAFT'?'Nháp':(p.status.name()=='ARCHIVED'?'Đã ẩn':'Chưa xác định')))}"></td>
               <td>
-                <a th:href="@{/admin/products/{id}/edit(id=${p.id})}">Sửa</a>
-                <form
+                <a th:unless="${p.status!=null and p.status.name()=='ARCHIVED'}" class="button secondary" th:href="@{/admin/products/{id}/edit(id=${p.id})}">Sửa</a>
+                <form th:unless="${p.status!=null and p.status.name()=='ARCHIVED'}"
                   th:action="@{/admin/products/{id}/archive(id=${p.id})}"
                   method="post"
                 >
                   <button>Lưu trữ</button>
                 </form>
+                <form th:if="${p.status!=null and p.status.name()=='ARCHIVED'}" th:action="@{/admin/products/{id}/restore(id=${p.id})}" method="post"><button>Mở bán lại</button></form>
               </td>
             </tr>
           </tbody>
         </table>
       </div>
-      <nav
-        th:replace="~{fragments/layout :: pagination(${result},'/admin/products')}"
-      ></nav>
+      <nav class="pagination"><a class="button secondary" th:if="${result.page>0}" th:href="@{/admin/products(page=${result.page-1},q=${q},activeOnly=${activeOnly})}">Trước</a><span th:text="|Trang ${result.page+1}|"></span><a class="button secondary" th:if="${result.page+1<result.totalPages}" th:href="@{/admin/products(page=${result.page+1},q=${q},activeOnly=${activeOnly})}">Sau</a></nav>
     </main>
     <footer th:replace="~{fragments/layout :: footer}"></footer>
   </body>

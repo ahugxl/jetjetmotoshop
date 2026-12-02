@@ -72,6 +72,7 @@ public class CounterSalesService {
       if (existing.isEmpty()) {
         customer = new User();
         customer.setUsername("__walk_in__");
+        customer.setEmail("walk-in-"+UUID.randomUUID()+"@motoshop.invalid");
         customer.setFullName("Khách mua tại quầy");
         customer.setRole("ROLE_CUSTOMER");
         customer.setEnabled(false);
@@ -79,7 +80,11 @@ public class CounterSalesService {
         customer.setCreatedAt(Instant.now());
         db.persist(customer);
         db.flush();
-      } else customer = existing.getFirst();
+      } else {
+        customer=existing.getFirst();
+        if(customer.isEnabled() || !"ROLE_CUSTOMER".equals(customer.getRole()))
+          throw ApiException.conflict("Tài khoản nội bộ bán tại quầy không hợp lệ. Hãy liên hệ quản trị.");
+      }
     }
     List<Order> repeated =
         db.createQuery("select o from Order o where o.user=:u and o.checkoutKey=:key", Order.class)
@@ -136,4 +141,25 @@ public class CounterSalesService {
     orders.transition(order.id(), OrderStatus.READY_FOR_PICKUP);
     return orders.admin(order.id());
   }
+  @Transactional(readOnly=true)
+  public BigDecimal preview(List<CounterLineForm> lines) {
+    if(lines==null || lines.isEmpty() || lines.size()>50)throw ApiException.conflict("Chọn từ 1 đến 50 phiên bản");
+    BigDecimal total=BigDecimal.ZERO;
+    Set<Long> seen=new HashSet<>();
+    Instant now=Instant.now();
+    for(CounterLineForm line:lines){
+      ProductVariant variant=line.getVariantId()==null?null:db.find(ProductVariant.class,line.getVariantId());
+      if(variant==null || !variant.isActive() || variant.getProduct().getStatus()!=ProductStatus.ACTIVE
+          || !variant.getProduct().getId().equals(line.getProductId()) || !seen.add(variant.getId())
+          || line.getQuantity()<1 || line.getQuantity()>99 || line.getQuantity()>variant.getStockQuantity()
+          || variant.getPrice().signum()<=0)throw ApiException.conflict("Sản phẩm, số lượng hoặc giá bán không hợp lệ; hãy kiểm tra lại hàng đã chọn");
+      List<Promotion> programs=db.createQuery("from Promotion p where p.product.id=:product and p.active=true and p.startAt<=:now and p.endAt>:now order by p.id",Promotion.class)
+          .setParameter("product",line.getProductId()).setParameter("now",now).getResultList();
+      BigDecimal discount=PromotionPricing.select(variant.getPrice(),programs).discount();
+      total=total.add(variant.getPrice().subtract(discount).multiply(BigDecimal.valueOf(line.getQuantity())));
+    }
+    if(total.precision()-total.scale()>13)throw ApiException.conflict("Tổng tiền vượt giới hạn");
+    return total;
+  }
+
 }

@@ -160,4 +160,7 @@ public class ProductFacade {
   public void archive(Long id) {
     core.archive(id);
   }
+  @org.springframework.security.access.prepost.PreAuthorize("hasRole('ADMIN')")
+  public void restore(Long id) { core.restore(id); }
+
 }

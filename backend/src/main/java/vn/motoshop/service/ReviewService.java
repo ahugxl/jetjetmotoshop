@@ -79,6 +79,24 @@ public class ReviewService {
   }
 
   @PreAuthorize("permitAll()")
+  public ManagedReviewDto mineForProduct(Long productId) {
+    Long userId = current.optionalId();
+    if (userId == null) return null;
+    return reviews.findById(userId + "-" + productId).map(ManagedReviewDto::from).orElse(null);
+  }
+
+  @PreAuthorize("permitAll()")
+  public boolean canReview(Long productId) {
+    Long userId = current.optionalId();
+    return userId != null && purchases.hasCompletedPurchase(userId, productId);
+  }
+
+  @PreAuthorize("hasRole('CUSTOMER')")
+  public ReviewDto editForProduct(Long productId, ReviewForm request) {
+    return edit(current.id() + "-" + productId, request);
+  }
+
+  @PreAuthorize("permitAll()")
   public PageResponse<ReviewDto> list(Long productId, int page, int size) {
     Product p = products.findById(productId).orElseThrow(ApiException::notFound);
     if (p.getStatus() != ProductStatus.ACTIVE) throw ApiException.notFound();
@@ -209,6 +227,17 @@ public class ReviewService {
       for (MultipartFile file : request.getFiles()) if (file != null && !file.isEmpty()) newFiles++;
     if (images.size() + newFiles > 5) throw ApiException.conflict("Tối đa 5 ảnh cho một đánh giá");
     media.validateReviewImages(owner, images, previous);
+    // Check the whole selection before uploading any file.
+    if (request.getFiles() != null) {
+      for (MultipartFile file : request.getFiles()) {
+        if (file == null || file.isEmpty()) continue;
+        try {
+          MediaService.validate(file.getBytes());
+        } catch (IOException exception) {
+          throw ApiException.conflict("Không đọc được ảnh đánh giá, vui lòng chọn lại ảnh.");
+        }
+      }
+    }
     if (request.getFiles() != null) {
       for (MultipartFile file : request.getFiles()) {
         if (file == null || file.isEmpty()) continue;

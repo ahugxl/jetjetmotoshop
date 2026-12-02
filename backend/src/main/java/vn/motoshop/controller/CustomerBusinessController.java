@@ -23,6 +23,7 @@ public class CustomerBusinessController {
   private final ReviewService reviews;
   private final ChatOrderService chatOrders;
   private final NegotiatedQuoteService negotiated;
+  private final QuoteRequestService quoteRequests;
   private final SaleDocumentsService documents;
 
   private Instant instant(LocalDateTime value) {
@@ -35,9 +36,15 @@ public class CustomerBusinessController {
   }
 
   @GetMapping("/{resource}")
-  public String page(@PathVariable String resource, Model model) {
+  public String page(@PathVariable String resource, @RequestParam(required=false) UUID draft, Model model) {
     if (!Set.of("addresses", "wishlist", "reviews", "chat-orders", "quotes", "returns",
         "warranties").contains(resource)) throw vn.motoshop.exception.ApiException.notFound();
+    if ("quotes".equals(resource)) {
+      if (draft!=null) draft(draft,model);
+      model.addAttribute("offers",quoteRequests.offers());
+      model.addAttribute("requests",quoteRequests.mine());
+      return "account/quotes";
+    }
     model.addAttribute("resource", resource);
     switch (resource) {
       case "addresses":
@@ -102,15 +109,20 @@ public class CustomerBusinessController {
     return "redirect:/account/reviews";
   }
 
+  @GetMapping("/items")
+  public String legacyItems() { return "redirect:/orders"; }
+
   @PostMapping("/items/{id}/return")
-  public String requestReturn(@PathVariable Long id, @Valid @ModelAttribute ReturnForm form) {
+  public String requestReturn(@PathVariable Long id, @Valid @ModelAttribute ReturnForm form,org.springframework.web.servlet.mvc.support.RedirectAttributes flash) {
     store.requestReturn(id, form.getQuantity(), form.getReason(), form.getVehicleUnitIds());
+    flash.addFlashAttribute("message","Đã gửi yêu cầu trả hàng. Cửa hàng sẽ tiếp nhận và kiểm tra.");
     return "redirect:/account/returns";
   }
 
   @PostMapping("/items/{id}/warranty")
-  public String warranty(@PathVariable Long id, @Valid @ModelAttribute WarrantyForm form) {
+  public String warranty(@PathVariable Long id, @Valid @ModelAttribute WarrantyForm form,org.springframework.web.servlet.mvc.support.RedirectAttributes flash) {
     store.warranty(id, form.getVehicleUnitId(), form.getIssue());
+    flash.addFlashAttribute("message","Đã gửi yêu cầu bảo hành. Theo dõi kết quả tại trang Bảo hành.");
     return "redirect:/account/warranties";
   }
 
@@ -120,9 +132,16 @@ public class CustomerBusinessController {
     return "order/documents";
   }
 
+  @PostMapping("/quote-requests")
+  public String requestQuote(@Valid @ModelAttribute QuoteRequestForm form,org.springframework.web.servlet.mvc.support.RedirectAttributes flash) {
+    quoteRequests.request(form);
+    flash.addFlashAttribute("message","Đã gửi yêu cầu. Cửa hàng sẽ phản hồi tại trang Báo giá của tôi.");
+    return "redirect:/account/quotes";
+  }
+
   @PostMapping("/quotes/{id}/prepare")
   public String prepareQuote(@PathVariable Long id) {
-    return "redirect:/account/chat-orders/" + negotiated.prepare(id);
+    return "redirect:/account/quotes?draft=" + negotiated.prepare(id);
   }
 
   @GetMapping("/chat-orders/{id}")
@@ -138,7 +157,12 @@ public class CustomerBusinessController {
     form.setFulfillmentMethod(selected.quote().highValue() ? "PICKUP" : "DELIVERY");
     model.addAttribute("draft", selected);
     model.addAttribute("form", form);
-    model.addAttribute("addresses", store.addresses());
+    List<StoreBusinessService.AddressView> addresses=store.addresses();
+    for(StoreBusinessService.AddressView address:addresses)if(address.defaultAddress()){
+      form.setCustomerName(address.receiverName());form.setPhone(address.receiverPhone());
+      form.setAddress(selected.quote().highValue()?"Nhận tại cửa hàng":address.fullAddress());
+    }
+    model.addAttribute("addresses", addresses);
     return "order/quote";
   }
 
@@ -163,4 +187,21 @@ public class CustomerBusinessController {
     chatOrders.cancel(id);
     return "redirect:/account/chat-orders";
   }
+  @ExceptionHandler({vn.motoshop.exception.ApiException.class,org.springframework.validation.BindException.class})
+  public String businessError(Exception exception,org.springframework.web.servlet.mvc.support.RedirectAttributes flash,
+      jakarta.servlet.http.HttpServletRequest request,jakarta.servlet.http.HttpServletResponse response,Model model) {
+    if(exception instanceof vn.motoshop.exception.ApiException api && api.status()!=org.springframework.http.HttpStatus.CONFLICT && api.status()!=org.springframework.http.HttpStatus.BAD_REQUEST){
+      response.setStatus(api.status().value());model.addAttribute("view",new StorefrontAdvice.Presentation(request.getRequestURI(),Map.of()));model.addAttribute("title","Không tìm thấy nội dung");model.addAttribute("text",api.getMessage());return "shop/info";
+    }
+    flash.addFlashAttribute("error",exception instanceof vn.motoshop.exception.ApiException ? exception.getMessage():"Vui lòng kiểm tra các ô bắt buộc và thông tin nhận hàng.");
+    String path=request.getRequestURI().substring(request.getContextPath().length());
+    String[] segments=path.split("/");
+    if(segments.length>=5 && "items".equals(segments[2])) {
+      Long orderId=segments[3].matches("[0-9]{1,18}")?store.customerOrderForItem(Long.valueOf(segments[3])):null;
+      return orderId==null?"redirect:/orders":"redirect:/orders/"+orderId+"#after-sales";
+    }
+    String resource=segments.length>2?segments[2]:"addresses";
+    return "redirect:/account/"+(Set.of("quote-requests","quotes","chat-orders").contains(resource)?"quotes":resource);
+  }
+
 }

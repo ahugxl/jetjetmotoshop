@@ -1,0 +1,233 @@
+<!doctype html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+  <head th:replace="~{fragments/layout :: head('Báo giá cho khách')}"> </head>
+  <body class="admin-page">
+    <header th:replace="~{fragments/layout :: navbar}"></header>
+    <main class="container operations-page" id="main">
+      <div th:replace="~{fragments/layout :: alerts}"></div>
+      <div class="page-heading">
+        <div>
+          <p class="eyebrow">Bán hàng</p>
+          <h1>Báo giá cho khách</h1>
+          <p class="page-description">
+            Thỏa thuận giá cho một phiên bản cụ thể. Khách xác nhận báo giá mới
+            tạo đơn; chưa giữ hàng khi gửi.
+          </p>
+        </div>
+        <button data-open="new-quote">Lập báo giá</button>
+      </div>
+      <h2>Yêu cầu báo giá của khách</h2>
+      <p class="empty-state" th:if="${#lists.isEmpty(requests)}">
+        Chưa có yêu cầu báo giá.
+      </p>
+      <div class="table-wrap" th:unless="${#lists.isEmpty(requests)}">
+        <table>
+          <thead>
+            <tr>
+              <th>Khách hàng</th>
+              <th>Sản phẩm</th>
+              <th>Nội dung</th>
+              <th>Trạng thái</th>
+              <th>Thao tác</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr th:each="request:${requests}">
+              <td>
+                <strong th:text="${request.customer_name}"></strong
+                ><small th:text="${request.phone}"></small>
+              </td>
+              <td>
+                <strong th:text="${request.product_name}"></strong
+                ><small
+                  th:text="|${request.variant_name} · ${request.color_name ?: ''}|"
+                ></small>
+              </td>
+              <td th:text="${request.message}"></td>
+              <td
+                th:text="${request.status=='REQUESTED'?'Chờ phản hồi':'Đã phản hồi'}"
+              ></td>
+              <td>
+                <button
+                  class="secondary"
+                  th:if="${request.status=='REQUESTED'}"
+                  th:attr="data-open=|respond-${request.id}|"
+                >
+                  Gửi báo giá
+                </button>
+                <dialog class="crud-dialog" th:id="|respond-${request.id}|">
+                  <div class="dialog-heading">
+                    <h2>Phản hồi yêu cầu báo giá</h2>
+                    <button type="button" class="secondary" data-close>
+                      Đóng
+                    </button>
+                  </div>
+                  <p
+                    th:text="|${request.customer_name} · ${request.product_name} · ${request.variant_name}|"
+                  ></p>
+                  <form
+                    class="operation-form"
+                    th:action="@{/admin/business/quote-requests/{id}/respond(id=${request.id})}"
+                    method="post"
+                  >
+                    <label
+                      >Giá thỏa thuận (đồng)<input
+                        type="number"
+                        name="unitPrice"
+                        min="1"
+                        step="1"
+                        required
+                      /><small
+                        >Đơn giá cho đúng phiên bản khách đã yêu cầu.</small
+                      ></label
+                    ><label
+                      >Hiệu lực đến<input
+                        name="expiresAt"
+                        type="datetime-local"
+                        required
+                      /><small>Tương lai, tối đa 30 ngày.</small></label
+                    ><label
+                      >Ghi chú<textarea name="note" maxlength="1000"></textarea
+                      ><small
+                        >Giải thích ưu đãi, thời gian nhận hoặc điều kiện bàn
+                        giao.</small
+                      ></label
+                    ><button>Gửi cho khách</button>
+                  </form>
+                </dialog>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <h2>Báo giá đã gửi</h2>
+      <p class="empty-state" th:if="${#lists.isEmpty(rows)}">
+        Chưa có báo giá nào được gửi.
+      </p>
+      <div class="table-wrap" th:unless="${#lists.isEmpty(rows)}">
+        <table class="operations-table">
+          <thead>
+            <tr>
+              <th>Khách hàng</th>
+              <th>Sản phẩm / phiên bản</th>
+              <th>Số lượng</th>
+              <th>Đơn giá</th>
+              <th>Hiệu lực đến</th>
+              <th>Trạng thái</th>
+              <th>Thao tác</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr th:each="quote:${rows}">
+              <td>
+                <strong th:text="${quote.customer_name}"> </strong>
+                <small th:text="${quote.phone}"> </small>
+              </td>
+              <td>
+                <strong th:text="${quote.product_name}"> </strong>
+                <small th:text="${quote.variant_name}"> </small>
+              </td>
+              <td class="number" th:text="${quote.quantity}"></td>
+              <td
+                class="number"
+                th:text="${view.value('unit_price',quote.unit_price)}"
+              ></td>
+              <td th:text="${view.value('expires_at',quote.expires_at)}"></td>
+              <td th:text="${view.value('status',quote.display_status)}"></td>
+              <td>
+                <form
+                  th:if="${quote.display_status=='OFFERED'}"
+                  th:action="@{/admin/business/quotes/{id}/cancel(id=${quote.id})}"
+                  method="post"
+                  data-confirm="Thu hồi báo giá này? Khách sẽ không thể xác nhận nữa."
+                >
+                  <button class="button ghost">Thu hồi</button>
+                </form>
+                <span th:unless="${quote.display_status=='OFFERED'}">—</span>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <nav class="pagination" aria-label="Phân trang">
+        <a
+          th:if="${page>0}"
+          th:href="@{/admin/business/{resource}(resource=${resource},page=${page-1})}"
+          >Trang trước</a
+        >
+        <span th:text="|Trang ${page+1}|"> </span>
+        <a
+          th:if="${#lists.size(rows)==50}"
+          th:href="@{/admin/business/{resource}(resource=${resource},page=${page+1})}"
+          >Trang sau</a
+        >
+      </nav>
+      <dialog class="crud-dialog" id="new-quote">
+        <div class="dialog-heading">
+          <h2>Lập báo giá</h2>
+          <button type="button" class="secondary" data-close>Đóng</button>
+        </div>
+        <h2>Lập báo giá</h2>
+        <form
+          class="form-card operation-form"
+          th:action="@{/admin/business/quotes}"
+          method="post"
+        >
+          <label
+            >Khách hàng<select name="customerId" required>
+              <option value="">Chọn khách hàng</option>
+              <option
+                th:each="customer:${choices.customers}"
+                th:value="${customer.id}"
+                th:text="|${customer.full_name} · ${customer.phone ?: 'Chưa có số điện thoại'}|"
+              ></option>
+            </select>
+          </label>
+          <label
+            >Sản phẩm và phiên bản<select name="variantId" required>
+              <option value="">Chọn phiên bản</option>
+              <option
+                th:each="variant:${choices.variants}"
+                th:value="${variant.id}"
+                th:text="|${variant.product_name} · ${variant.name} · ${variant.color_name ?: ''} · còn ${variant.stock_quantity}|"
+              ></option>
+            </select>
+          </label>
+          <label
+            >Số lượng<input
+              name="quantity"
+              type="number"
+              min="1"
+              max="99"
+              value="1"
+              required
+            />
+            <small>Đối với xe máy, mỗi báo giá gồm một xe.</small>
+          </label>
+          <label
+            >Đơn giá thỏa thuận (đồng)<input
+              name="unitPrice"
+              type="number"
+              min="1"
+              step="1"
+              required
+            />
+          </label>
+          <label
+            >Hiệu lực đến (giờ Việt Nam)<input
+              name="expiresAt"
+              type="datetime-local"
+              required
+            />
+            <small>Chọn thời điểm trong tương lai, tối đa 30 ngày.</small>
+          </label>
+          <label
+            >Ghi chú<textarea name="note" maxlength="1000"></textarea>
+          </label>
+          <button>Gửi báo giá</button>
+        </form>
+      </dialog>
+    </main>
+    <footer th:replace="~{fragments/layout :: footer}"></footer>
+  </body>
+</html>

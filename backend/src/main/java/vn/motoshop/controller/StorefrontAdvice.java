@@ -25,6 +25,11 @@ public class StorefrontAdvice {
       this.urls = urls == null ? Map.of() : urls;
     }
     public boolean isAdmin() { return path.startsWith("/admin"); }
+    public String title(String resource) { return vn.motoshop.service.BusinessPresentation.title(resource); }
+    public boolean visible(String field) { return vn.motoshop.service.BusinessPresentation.visible(field); }
+    public String label(String field) { return vn.motoshop.service.BusinessPresentation.label(field); }
+    public String value(String field, Object value) { return vn.motoshop.service.BusinessPresentation.value(field, value); }
+    public String localTime(Object value) { return vn.motoshop.service.BusinessPresentation.localTime(value); }
     public String image(String source) {
       if (source == null || source.isBlank()) return "/art/accessory.svg";
       return urls.getOrDefault(source, source);

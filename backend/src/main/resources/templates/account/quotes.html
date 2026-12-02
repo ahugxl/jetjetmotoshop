@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+  <head th:replace="~{fragments/layout :: head('Báo giá của tôi')}"></head>
+  <body>
+    <header th:replace="~{fragments/layout :: navbar}"></header>
+    <main class="container" id="main">
+      <div th:replace="~{fragments/layout :: alerts}"></div>
+      <nav th:replace="~{fragments/business :: customer-nav}"></nav>
+      <h1>Báo giá của tôi</h1>
+      <p>
+        Yêu cầu, phản hồi và xác nhận mua được thực hiện tại đây. Thanh toán
+        tiền mặt khi nhận hàng.
+      </p>
+      <section th:if="${draft!=null}">
+        <h2>Xác nhận mua</h2>
+        <div th:replace="~{order/quote :: confirmation}"></div>
+      </section>
+      <h2>Báo giá từ cửa hàng</h2>
+      <p th:if="${#lists.isEmpty(offers)}">
+        Chưa có báo giá. Với xe ghi “Liên hệ”, chọn màu và gửi yêu cầu ngay trên
+        trang sản phẩm.
+      </p>
+      <article class="card" th:each="offer:${offers}">
+        <h3 th:text="${offer.product_name}"></h3>
+        <p
+          th:text="|${offer.variant_name} · ${offer.color_name ?: ''} · Số lượng ${offer.quantity}|"
+        ></p>
+        <p
+          class="price"
+          th:text="${view.value('unit_price',offer.unit_price)}"
+        ></p>
+        <p th:text="${offer.note}"></p>
+        <p
+          th:text="|Hạn: ${view.value('expires_at',offer.expires_at)} · ${view.value('status',offer.display_status)}|"
+        ></p>
+        <p th:if="${offer.display_status=='OFFERED' and !offer.can_accept}">
+          Cửa hàng đang chuẩn bị hàng. Bạn có thể xác nhận mua tại đây khi có đủ
+          hàng.
+        </p>
+        <form
+          th:if="${offer.display_status=='OFFERED' and offer.can_accept}"
+          th:action="@{/account/quotes/{id}/prepare(id=${offer.id})}"
+          method="post"
+        >
+          <button>Chọn báo giá và nhập thông tin nhận hàng</button>
+        </form>
+        <a
+          class="button"
+          th:if="${offer.confirmed_order_id!=null}"
+          th:href="@{/orders/{id}(id=${offer.confirmed_order_id})}"
+          >Xem đơn hàng</a
+        >
+      </article>
+      <h2>Yêu cầu đã gửi</h2>
+      <article class="card" th:each="request:${requests}">
+        <h3 th:text="${request.product_name}"></h3>
+        <p th:text="${request.variant_name}"></p>
+        <p th:text="${request.message}"></p>
+        <p
+          th:text="${request.status=='REQUESTED' ? 'Đang chờ phản hồi' : 'Cửa hàng đã phản hồi ở trên'}"
+        ></p>
+      </article>
+    </main>
+    <footer th:replace="~{fragments/layout :: footer}"></footer>
+  </body>
+</html>

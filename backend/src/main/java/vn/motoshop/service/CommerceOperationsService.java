@@ -180,6 +180,9 @@ select coalesce(sum(unit_price*net_qty),0) as net_sales,
   public List<Map<String, Object>> list(String resource, int page) {
     String table = TABLES.get(resource);
     if (table == null) throw ApiException.notFound();
+    if (page < 0 || page > 100000) throw new IllegalArgumentException("Trang không hợp lệ");
+    if ("quotes".equals(resource))
+      return jdbc.queryForList("select q.*,u.full_name as customer_name,u.phone,p.name as product_name,v.name as variant_name,v.sku,case when q.status='OFFERED' and q.expires_at<=CURRENT_TIMESTAMP then 'EXPIRED' else q.status end as display_status from admin_quote q join users u on u.id=q.customer_id join product_variant v on v.id=q.variant_id join product p on p.id=v.product_id order by q.id desc limit 50 offset ?", page * 50);
     String fields = "*";
     return jdbc.queryForList(
         "select " + fields + " from " + table + " order by id desc limit 50 offset ?", page * 50);
@@ -204,13 +207,14 @@ select coalesce(sum(unit_price*net_qty),0) as net_sales,
         "variants",
             jdbc.queryForList(
                 "select v.id,v.product_id,p.name as"
-                    + " product_name,v.name,v.color_name,v.size,v.price,v.stock_quantity,p.product_type"
+                    + " product_name,v.name,v.color_name,v.size,v.price,v.stock_quantity,p.product_type,v.average_cost"
                     + " from product_variant v join product p on p.id=v.product_id where"
                     + " v.active=true and p.status='ACTIVE' order by p.name,v.name"),
         "customers",
             jdbc.queryForList(
                 "select id,full_name,phone from users where role='ROLE_CUSTOMER' and enabled=true"
                     + " order by full_name"),
+        "products", jdbc.queryForList("select id,name,sku from product where status='ACTIVE' order by name"),
         "vehicles",
             jdbc.queryForList(
                 "select id,variant_id,chassis_number,engine_number,status from vehicle_unit where"
@@ -225,6 +229,16 @@ select coalesce(sum(unit_price*net_qty),0) as net_sales,
             + " on i.id=v.order_item_id join orders o on o.id=i.order_id join product p on"
             + " p.id=i.product_id where o.user_id=? and v.status='DELIVERED' order by v.id",
         current.id());
+  }
+
+  @PreAuthorize("hasRole('CUSTOMER')")
+  @Transactional(readOnly=true)
+  public List<Map<String,Object>> customerOrderVehicles(Long orderId) {
+    return jdbc.queryForList(
+        "select v.id,v.order_item_id,v.chassis_number,v.engine_number from vehicle_unit v "
+        + "join order_item i on i.id=v.order_item_id join orders o on o.id=i.order_id "
+        + "where o.user_id=? and o.id=? and v.status='DELIVERED' order by v.id",
+        current.id(),orderId);
   }
 
 }

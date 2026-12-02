@@ -29,16 +29,20 @@ public class BusinessQueryService {
               "stock",
               "select m.*,v.sku from stock_movement m left join product_variant v on"
                   + " v.id=m.variant_id"),
-          Map.entry("prices", "select h.* from price_history h"),
+          Map.entry("prices", "select h.id,p.name as product_name,v.name as variant_name,v.sku,h.old_price,h.new_price,h.changed_at,u.full_name as changed_by from price_history h join product p on p.id=h.product_id left join product_variant v on v.id=h.variant_id left join users u on u.id=h.changed_by_id"),
           Map.entry(
               "returns",
-              "select r.*,i.order_id,i.product_name_snapshot from return_request r join order_item"
-                  + " i on i.id=r.order_item_id"),
+              "select r.*,i.order_id,i.product_name_snapshot,paid.amount as refund_paid,"
+                  + " greatest(coalesce(r.refund_amount,0)-paid.amount,0) as refund_remaining,"
+                  + " greatest(least(coalesce(r.refund_amount,0)-paid.amount,o.cash_received-allpaid.amount),0) as refund_payable"
+                  + " from return_request r join order_item i on i.id=r.order_item_id join orders o on o.id=i.order_id"
+                  + " cross join lateral(select coalesce(sum(f.amount),0) as amount from refund f where f.return_request_id=r.id and f.voided=false) paid"
+                  + " cross join lateral(select coalesce(sum(f.amount),0) as amount from refund f where f.order_id=o.id and f.voided=false) allpaid"),
           Map.entry(
               "warranties",
               "select w.*,i.order_id,i.product_name_snapshot from warranty_claim w join order_item"
                   + " i on i.id=w.order_item_id"),
-          Map.entry("promotions", "select p.* from promotion p"),
+          Map.entry("promotions", "select promo.*,p.name as product_name,concat_ws(' · ',gp.name,g.name) as gift_name from promotion promo join product p on p.id=promo.product_id left join product_variant g on g.id=promo.gift_variant_id left join product gp on gp.id=g.product_id"),
           Map.entry(
               "outbox",
               "select id,type,order_id,attempts,created_at,completed_at from outbox_event"),

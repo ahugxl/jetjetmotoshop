@@ -150,6 +150,16 @@ java -jar target/motoshop-0.0.1-SNAPSHOT.jar --spring.profiles.active=local,star
 | http://localhost:8080/swagger-ui/index.html | Swagger UI tương tác |
 | http://localhost:8080/v3/api-docs | OpenAPI JSON |
 
+### Dữ liệu nghiệp vụ dùng chung
+
+Giữ profile `local,starter` (thêm `gemini` nếu dùng AI) và `STARTER_SEED=true`. Flyway cập nhật schema đến V23; `StarterDataInitializer` gọi `StarterBusinessInitializer` để bổ sung cùng một bộ dữ liệu trên máy mới và database starter đã có. Không cần xóa volume, nhập SQL hay chạy lại setup chỉ để nhận dữ liệu này.
+
+Bộ bổ sung có 10 khuyến mãi cho xe/phụ kiện (giảm phần trăm, giảm tiền, quà tặng), 2 đơn đã bàn giao để xử lý đổi trả/bảo hành, yêu cầu báo giá và một báo giá có xe sẵn trong kho. Mã khởi tạo được lưu để chạy lại không nhân đôi dữ liệu.
+
+Giá vốn mở đầu trong bộ này là số liệu minh họa, không phải giá nhập được cào từ nhà cung cấp: 88% giá niêm yết với xe và 65% với phụ kiện; mặt hàng liên hệ dùng giả định riêng. Giá vốn đã nhập được giữ nguyên. Chỉ các đơn mua thuộc bộ starter được bổ sung bản chụp giá vốn còn thiếu; đơn người dùng tự tạo không bị viết lại. Lần bán tiếp theo lấy giá vốn từ phiên bản hoặc xe đã nhập bằng nghiệp vụ kho.
+
+Trang quản trị kho dùng chung `/admin/business/inventory`. Khách gửi yêu cầu tại nút **Liên hệ báo giá** trên sản phẩm có giá liên hệ; admin phản hồi tại **Báo giá**; khách nhận và xác nhận mua tại `/account/quotes`. Yêu cầu/báo giá chưa giữ hàng và chỉ nhận tiền mặt.
+
 ### Tài khoản demo
 
 Sau lần nạp starter thành công trên database trống:

@@ -1,59 +1,117 @@
 <!doctype html>
-<html
-  lang="vi"
-  xmlns:th="http://www.thymeleaf.org"
-  xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
->
-  <head th:replace="~{fragments/layout :: head('Analytics hành vi')}"></head>
-  <body th:classappend="${view.admin ? 'admin-page' : ''}">
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+  <head th:replace="~{fragments/layout :: head('Hành vi khách hàng')}"></head>
+  <body class="admin-page">
     <header th:replace="~{fragments/layout :: navbar}"></header>
-    <main class="container" id="main">
+    <main class="container operations-page" id="main">
       <div th:replace="~{fragments/layout :: alerts}"></div>
-
-      <h1>Hành vi người dùng · 7 ngày</h1>
-      <h2>Phễu chuyển đổi</h2>
-      <table>
-        <tr>
-          <th>Xem</th>
-          <th>Thêm giỏ</th>
-          <th>Thanh toán</th>
-          <th>Mua</th>
-        </tr>
-        <tr>
-          <td th:text="${funnel.view}"></td>
-          <td th:text="${funnel.addToCart}"></td>
-          <td th:text="${funnel.checkout}"></td>
-          <td th:text="${funnel.purchase}"></td>
-        </tr>
-      </table>
-      <h2>Top sản phẩm xem nhiều</h2>
-      <table>
-        <tr th:each="p:${topProducts}">
-          <td>
-            <th:block th:with="product=${viewedProducts[p.productId]}">
-              <a th:if="${product != null and product.status.name() == 'ACTIVE'}"
-                 th:href="@{/products/{slug}(slug=${product.slug})}"
-                 th:text="${product.name}"></a>
-              <span th:if="${product != null and product.status.name() != 'ACTIVE'}"
-                    th:text="${product.name}"></span>
-              <span th:if="${product == null}">Sản phẩm không còn trong danh mục</span>
-              <small th:text="| (ID ${p.productId})|"></small>
-            </th:block>
-          </td>
-          <td th:text="${p.views}"></td>
-        </tr>
-      </table>
-      <h2>Top từ khóa</h2>
-      <table>
-        <tr th:each="k:${keywords}">
-          <td th:text="${k.keyword}"></td>
-          <td th:text="${k.searches}"></td>
-        </tr>
-      </table>
-      <h2>CTR gợi ý</h2>
-      <p
-        th:text="|${ctr.clicks} click / ${ctr.impressions} lượt hiển thị · CTR ${ctr.ctr}|"
-      ></p>
+      <div class="page-heading">
+        <div>
+          <h1>Hành vi khách hàng</h1>
+          <p class="page-description">
+            7 ngày gần nhất ·
+            <span th:text="${view.value('created_at',from)}"></span> đến
+            <span th:text="${view.value('created_at',to)}"></span>
+          </p>
+        </div>
+        <a class="button secondary" href="/admin/analytics">Cập nhật số liệu</a>
+      </div>
+      <h2>Hành trình mua hàng</h2>
+      <p class="muted">
+        Mỗi cột đếm số phiên đi qua đúng thứ tự: xem sản phẩm → thêm giỏ → bắt
+        đầu đặt hàng → mua. Một phiên có thể xuất hiện ở nhiều bước.
+      </p>
+      <div
+        class="report-figures"
+        style="grid-template-columns: repeat(4, minmax(0, 1fr))"
+      >
+        <div>
+          <h2>Xem sản phẩm</h2>
+          <p class="report-value" th:text="${funnel.view}"></p>
+        </div>
+        <div>
+          <h2>Thêm vào giỏ</h2>
+          <p class="report-value" th:text="${funnel.addToCart}"></p>
+        </div>
+        <div>
+          <h2>Bắt đầu đặt hàng</h2>
+          <p class="report-value" th:text="${funnel.checkout}"></p>
+        </div>
+        <div>
+          <h2>Mua hàng</h2>
+          <p class="report-value" th:text="${funnel.purchase}"></p>
+        </div>
+      </div>
+      <div class="split-panels">
+        <section>
+          <h2>Sản phẩm được xem nhiều</h2>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Sản phẩm</th>
+                  <th class="number">Lượt xem</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr
+                  th:each="product:${topProducts}"
+                  th:with="info=${viewedProducts.get(product.productId)}"
+                >
+                  <td>
+                    <a
+                      th:if="${info!=null and info.status.name()=='ACTIVE'}"
+                      th:href="@{/products/{slug}(slug=${info.slug})}"
+                      th:text="${info.name}"
+                    ></a
+                    ><span th:if="${info!=null and info.status.name()!='ACTIVE'}" th:text="${info.name}"></span>
+                    <span th:if="${info==null}">Sản phẩm không còn trong danh mục</span>
+                    <small th:text="| (ID ${product.productId})|"></small>
+                  </td>
+                  <td class="number" th:text="${product.views}"></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <p class="empty-state" th:if="${#lists.isEmpty(topProducts)}">
+            Chưa có lượt xem trong giai đoạn này.
+          </p>
+        </section>
+        <section>
+          <h2>Từ khóa tìm kiếm</h2>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Từ khóa</th>
+                  <th class="number">Lượt tìm</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr th:each="keyword:${keywords}">
+                  <td th:text="${keyword.keyword}"></td>
+                  <td class="number" th:text="${keyword.searches}"></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <p class="empty-state" th:if="${#lists.isEmpty(keywords)}">
+            Chưa có từ khóa được ghi nhận.
+          </p>
+          <h2>Hiệu quả gợi ý sản phẩm</h2>
+          <p
+            class="report-value"
+            th:text="|${#numbers.formatDecimal(ctr.ctr*100,1,'POINT',1,'COMMA')}%|"
+          ></p>
+          <p
+            th:text="|${ctr.clicks} lượt nhấp / ${ctr.impressions} lượt hiển thị|"
+          ></p>
+          <p class="muted">
+            Tỷ lệ nhấp = số lượt nhấp chia số lượt hiển thị. Số liệu lấy từ hành
+            vi đã ghi nhận.
+          </p>
+        </section>
+      </div>
     </main>
     <footer th:replace="~{fragments/layout :: footer}"></footer>
   </body>

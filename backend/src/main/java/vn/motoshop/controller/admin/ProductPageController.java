@@ -29,11 +29,15 @@ public class ProductPageController {
   }
 
   @GetMapping
-  public String list(@RequestParam(defaultValue = "0") int page, Model model) {
+  public String list(@RequestParam(defaultValue = "0") int page,
+      @RequestParam(defaultValue="") String q,
+      @RequestParam(defaultValue="false") boolean activeOnly, Model model) {
     model.addAttribute(
         "result",
         productFacade.list(
-            null, null, null, null, null, null, Math.max(0, page), 20, "newest", true));
+            null, null, null, null, null, q, Math.max(0, page), 20, "newest", !activeOnly));
+    model.addAttribute("q",q);
+    model.addAttribute("activeOnly",activeOnly);
     return "admin/products";
   }
 
@@ -69,6 +73,8 @@ public class ProductPageController {
         }
       } catch (IllegalArgumentException | vn.motoshop.exception.ApiException ex) {
         result.reject("product", ex.getMessage());
+      } catch (org.springframework.dao.DataIntegrityViolationException ex) {
+        result.reject("product", "Mã sản phẩm hoặc mã đường dẫn đã được sử dụng. Kiểm tra và nhập mã khác.");
       }
     }
     references(model);
@@ -81,4 +87,15 @@ public class ProductPageController {
     ra.addFlashAttribute("message", "Đã lưu trữ sản phẩm");
     return "redirect:/admin/products";
   }
+  @PostMapping("/{id}/restore")
+  public String restore(@PathVariable Long id, RedirectAttributes flash) {
+    try {
+      productFacade.restore(id);
+      flash.addFlashAttribute("message","Đã mở bán lại sản phẩm");
+    }catch(vn.motoshop.exception.ApiException exception){
+      flash.addFlashAttribute("error",exception.getMessage());
+    }
+    return "redirect:/admin/products";
+  }
+
 }

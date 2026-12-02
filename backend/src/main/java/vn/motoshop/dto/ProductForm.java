@@ -38,8 +38,10 @@ public class ProductForm {
   @Min(0)
   private Integer stockQuantity = 0;
 
+  @NotBlank(message = "Cần ảnh đại diện sản phẩm: chọn ảnh từ máy hoặc nhập URL.")
   private String thumbnailUrl;
   private Long version;
+  @NotBlank(message = "Cần mô tả sản phẩm để khách biết thông tin trước khi mua.")
   private String description;
   private String specs = "";
   private String features = "";

@@ -3,47 +3,247 @@
   <head
     th:replace="~{fragments/layout :: head('Thương hiệu và danh mục')}"
   ></head>
-  <body th:classappend="${view.admin ? 'admin-page' : ''}">
+  <body class="admin-page">
     <header th:replace="~{fragments/layout :: navbar}"></header>
-    <main id="main" class="container">
-      <h1>Thương hiệu / danh mục</h1>
-      <nav>
-        <a th:href="@{/admin/references/brands}">Thương hiệu</a
-        ><a th:href="@{/admin/references/categories}">Danh mục</a>
-      </nav>
-      <article th:each="reference:${references}" class="card">
-        <form
-          th:action="@{/admin/references/{kind}(kind=${kind})}"
-          method="post"
-        >
-          <input name="id" type="hidden" th:value="${reference.id}" /><label
-            >Tên<input
-              name="name"
-              th:value="${reference.name}"
-              required /></label
-          ><label
-            >Mã đường dẫn<input
-              name="slug"
-              th:value="${reference.slug}"
-              required /></label
-          ><button>Lưu</button>
-        </form>
-        <form
-          th:action="@{/admin/references/{kind}/{id}/delete(kind=${kind},id=${reference.id})}"
-          method="post"
-        >
-          <button>Xóa khi chưa được sử dụng</button>
-        </form>
-      </article>
-      <form
-        class="form-card"
-        th:action="@{/admin/references/{kind}(kind=${kind})}"
-        method="post"
-      >
-        <label>Tên<input name="name" required /></label
-        ><label>Mã đường dẫn<input name="slug" required /></label
-        ><button>Thêm mới</button>
-      </form>
+    <main class="container operations-page" id="main">
+      <div th:replace="~{fragments/layout :: alerts}"></div>
+      <div class="page-heading">
+        <div>
+          <h1>Thương hiệu và danh mục</h1>
+          <p class="page-description">
+            Thương hiệu là hãng sản xuất. Danh mục phân loại xe và phụ kiện.
+          </p>
+        </div>
+        <div class="row-actions">
+          <button data-open="new-brands">Thêm thương hiệu</button
+          ><button data-open="new-categories">Thêm danh mục</button>
+        </div>
+      </div>
+      <label class="crud-toolbar"
+        >Tìm thương hiệu hoặc danh mục<input
+          type="search"
+          data-local-search=".reference-row"
+          placeholder="Nhập tên hoặc mã đường dẫn"
+      /></label>
+      <div class="split-panels">
+        <section>
+          <h2>Thương hiệu</h2>
+          <p class="muted">Các hãng xe và nhà sản xuất phụ kiện.</p>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Tên</th>
+                  <th>Mã đường dẫn</th>
+                  <th>Thao tác</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr class="reference-row" th:each="reference:${brands}">
+                  <td th:text="${reference.name}"></td>
+                  <td th:text="${reference.slug}"></td>
+                  <td>
+                    <div class="row-actions">
+                      <button
+                        class="secondary"
+                        th:attr="data-open=|edit-brands-${reference.id}|"
+                      >
+                        Sửa
+                      </button>
+                      <form
+                        th:action="@{/admin/references/brands/{id}/delete(id=${reference.id})}"
+                        method="post"
+                        data-confirm="Chỉ xóa khi chưa có sản phẩm sử dụng. Bạn muốn tiếp tục?"
+                      >
+                        <button class="danger">Xóa</button>
+                      </form>
+                    </div>
+                    <dialog
+                      class="crud-dialog"
+                      th:id="|edit-brands-${reference.id}|"
+                    >
+                      <div class="dialog-heading">
+                        <h2>Sửa thương hiệu</h2>
+                        <button type="button" class="secondary" data-close>
+                          Đóng
+                        </button>
+                      </div>
+                      <form
+                        class="operation-form"
+                        th:action="@{/admin/references/brands}"
+                        method="post"
+                      >
+                        <input
+                          type="hidden"
+                          name="id"
+                          th:value="${reference.id}"
+                        /><label
+                          >Tên<input
+                            name="name"
+                            required
+                            maxlength="150"
+                            th:value="${reference.name}"
+                          /><small
+                            >Tên hiển thị cho khách, ví dụ Honda hoặc Xe tay
+                            ga.</small
+                          ></label
+                        ><label
+                          >Mã đường dẫn<input
+                            name="slug"
+                            required
+                            maxlength="150"
+                            pattern="[a-z0-9]+(?:-[a-z0-9]+)*"
+                            th:value="${reference.slug}"
+                          /><small
+                            >Chữ thường không dấu, ngăn bằng dấu gạch: honda
+                            hoặc xe-tay-ga.</small
+                          ></label
+                        ><button>Lưu</button>
+                      </form>
+                    </dialog>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+        <dialog class="crud-dialog" id="new-brands">
+          <div class="dialog-heading">
+            <h2>Thêm thương hiệu</h2>
+            <button type="button" class="secondary" data-close>Đóng</button>
+          </div>
+          <form
+            class="operation-form"
+            th:action="@{/admin/references/brands}"
+            method="post"
+          >
+            <label
+              >Tên<input name="name" required maxlength="150" /><small
+                >Tên hiển thị cho khách, ví dụ Honda hoặc Xe tay ga.</small
+              ></label
+            ><label
+              >Mã đường dẫn<input
+                name="slug"
+                required
+                maxlength="150"
+                pattern="[a-z0-9]+(?:-[a-z0-9]+)*"
+              /><small
+                >Chữ thường không dấu, ngăn bằng dấu gạch: honda hoặc
+                xe-tay-ga.</small
+              ></label
+            ><button>Lưu</button>
+          </form>
+        </dialog>
+        <section>
+          <h2>Danh mục</h2>
+          <p class="muted">Nhóm sản phẩm dùng để lọc và điều hướng.</p>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Tên</th>
+                  <th>Mã đường dẫn</th>
+                  <th>Thao tác</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr class="reference-row" th:each="reference:${categories}">
+                  <td th:text="${reference.name}"></td>
+                  <td th:text="${reference.slug}"></td>
+                  <td>
+                    <div class="row-actions">
+                      <button
+                        class="secondary"
+                        th:attr="data-open=|edit-categories-${reference.id}|"
+                      >
+                        Sửa
+                      </button>
+                      <form
+                        th:action="@{/admin/references/categories/{id}/delete(id=${reference.id})}"
+                        method="post"
+                        data-confirm="Chỉ xóa khi chưa có sản phẩm sử dụng. Bạn muốn tiếp tục?"
+                      >
+                        <button class="danger">Xóa</button>
+                      </form>
+                    </div>
+                    <dialog
+                      class="crud-dialog"
+                      th:id="|edit-categories-${reference.id}|"
+                    >
+                      <div class="dialog-heading">
+                        <h2>Sửa danh mục</h2>
+                        <button type="button" class="secondary" data-close>
+                          Đóng
+                        </button>
+                      </div>
+                      <form
+                        class="operation-form"
+                        th:action="@{/admin/references/categories}"
+                        method="post"
+                      >
+                        <input
+                          type="hidden"
+                          name="id"
+                          th:value="${reference.id}"
+                        /><label
+                          >Tên<input
+                            name="name"
+                            required
+                            maxlength="150"
+                            th:value="${reference.name}"
+                          /><small
+                            >Tên hiển thị cho khách, ví dụ Honda hoặc Xe tay
+                            ga.</small
+                          ></label
+                        ><label
+                          >Mã đường dẫn<input
+                            name="slug"
+                            required
+                            maxlength="150"
+                            pattern="[a-z0-9]+(?:-[a-z0-9]+)*"
+                            th:value="${reference.slug}"
+                          /><small
+                            >Chữ thường không dấu, ngăn bằng dấu gạch: honda
+                            hoặc xe-tay-ga.</small
+                          ></label
+                        ><button>Lưu</button>
+                      </form>
+                    </dialog>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+        <dialog class="crud-dialog" id="new-categories">
+          <div class="dialog-heading">
+            <h2>Thêm danh mục</h2>
+            <button type="button" class="secondary" data-close>Đóng</button>
+          </div>
+          <form
+            class="operation-form"
+            th:action="@{/admin/references/categories}"
+            method="post"
+          >
+            <label
+              >Tên<input name="name" required maxlength="150" /><small
+                >Tên hiển thị cho khách, ví dụ Honda hoặc Xe tay ga.</small
+              ></label
+            ><label
+              >Mã đường dẫn<input
+                name="slug"
+                required
+                maxlength="150"
+                pattern="[a-z0-9]+(?:-[a-z0-9]+)*"
+              /><small
+                >Chữ thường không dấu, ngăn bằng dấu gạch: honda hoặc
+                xe-tay-ga.</small
+              ></label
+            ><button>Lưu</button>
+          </form>
+        </dialog>
+      </div>
     </main>
+    <footer th:replace="~{fragments/layout :: footer}"></footer>
   </body>
 </html>

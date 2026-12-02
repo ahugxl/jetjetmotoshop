@@ -10,11 +10,12 @@
     <main class="container" id="main">
       <div th:replace="~{fragments/layout :: alerts}"></div>
 
-      <h1>Thông tin sản phẩm</h1>
+      <div class="page-heading"><div><h1>Thông tin sản phẩm</h1><p class="page-description">Điền thông tin chung tại đây; phiên bản, giá và nhập hàng được quản lý tại Hàng hóa / Nhập kho.</p></div><a class="button secondary" href="/admin/products">Về danh sách</a></div>
       <form
         th:action="@{/admin/products/save}"
         th:object="${form}"
         method="post"
+        id="product-editor"
       >
         <div class="error" th:if="${#fields.hasAnyErrors()}" role="alert">
           <p th:each="e:${#fields.allErrors()}" th:text="${e}"></p>
@@ -25,32 +26,36 @@
         />
         <div class="detail">
           <fieldset>
-            <legend>SQL · Thông tin lõi</legend>
-            <label>SKU<input type="text" th:field="*{sku}" /></label
-            ><label>Tên sản phẩm<input type="text" th:field="*{name}" /></label
-            ><label>Slug<input type="text" th:field="*{slug}" /></label
+            <legend>Thông tin sản phẩm</legend>
+            <label>Mã sản phẩm (SKU)<input type="text" th:field="*{sku}" required /><small>Mã duy nhất, chỉ gồm chữ, số, gạch ngang hoặc gạch dưới.</small></label
+            ><label>Tên sản phẩm<input type="text" th:field="*{name}" required /><small>Tên hiển thị trên cửa hàng, tối đa 200 ký tự.</small></label
+            ><label>Mã đường dẫn<input type="text" th:field="*{slug}" required /><small>Mã không dấu dùng trong địa chỉ trang, ví dụ honda-vision-2026.</small></label
             ><label
               >Giá<input
                 type="number"
-                th:field="*{price}"
-                step="0.01"
-                min="0" /></label
+                th:field="*{price}" required
+                step="1"
+                min="0" /><small>Số nguyên đồng. Sản phẩm có phiên bản lấy giá hiển thị từ giá phiên bản; 0 là liên hệ báo giá.</small></label
             ><label
               >Tồn kho (chỉ nhập khi sản phẩm không có màu)<input
                 type="number"
-                th:field="*{stockQuantity}"
-                min="0" /></label
+                th:field="*{stockQuantity}" required
+                min="0" /><small>Khi đã có phiên bản, không chỉnh tổng tồn ở đây. Dùng Nhập hàng để cập nhật kho và giá vốn.</small></label
             ><label
-              >URL ảnh đại diện<input
+              >Ảnh đại diện (bắt buộc)<input
                 type="text"
-                th:field="*{thumbnailUrl}" /></label
-            ><label
-              >Loại<select th:field="*{type}">
+                th:field="*{thumbnailUrl}" required maxlength="1000" placeholder="URL ảnh hoặc chọn ảnh từ máy bên dưới" /><small>Ảnh hiển thị trên trang chủ và danh sách sản phẩm.</small></label
+            ><div class="media-editor" data-image-editor="thumbnailUrl" data-image-limit="1">
+              <label>Chọn ảnh đại diện từ máy<input type="file" accept="image/png,image/jpeg" data-image-files /></label>
+              <small>PNG/JPEG, tối đa 8 MB/ảnh, ít nhất 100 × 100 px. Ảnh tải lên Cloudinary; bấm Lưu sản phẩm để lưu đường dẫn.</small>
+              <p data-image-status role="status"></p><div class="media-previews" data-image-previews></div>
+            </div><label
+              >Loại<select th:field="*{type}" required>
                 <option value="MOTORBIKE">Xe máy</option>
                 <option value="ACCESSORY">Phụ kiện</option>
               </select></label
             ><label
-              >Hãng<select th:field="*{brandId}">
+              >Hãng<select th:field="*{brandId}" required>
                 <option value="">Chọn hãng</option>
                 <option
                   th:each="b:${brands}"
@@ -58,7 +63,7 @@
                   th:text="${b.name}"
                 ></option></select></label
             ><label
-              >Danh mục<select th:field="*{categoryId}">
+              >Danh mục<select th:field="*{categoryId}" required>
                 <option value="">Chọn danh mục</option>
                 <option
                   th:each="c:${categories}"
@@ -68,12 +73,17 @@
             ></label>
           </fieldset>
           <fieldset>
-            <legend>MongoDB · Thông số mở rộng theo loại</legend>
-            <label>Mô tả<textarea th:field="*{description}"></textarea></label
-            ><label
+            <legend>Mô tả, hình ảnh và thông số</legend>
+            <label>Mô tả (bắt buộc)<textarea th:field="*{description}" required maxlength="20000" rows="6"></textarea><small>Giới thiệu, công dụng hoặc đặc điểm xe/phụ kiện. Các mục còn lại có thể để trống nếu không áp dụng.</small></label
+            ><div id="product-color-editor" hidden>
+              <div class="row-actions"><h2>Màu sản phẩm</h2><button type="button" class="secondary" id="add-product-color">Thêm màu</button></div>
+              <p>Mỗi màu có ảnh riêng. Mã màu phải trùng với phiên bản bán hàng; giữ nguyên mã đã có đơn mua.</p>
+              <p th:if="${form.id!=null}">Khi sửa sản phẩm, phần này cập nhật ảnh và thông tin màu. Nếu thêm màu mới để bán, tạo thêm phiên bản cùng mã màu tại Hàng hóa / Nhập kho. Số lượng hiện có được quản lý tại kho.</p>
+              <div id="product-color-rows"></div>
+            </div><label
               >Thông số: mỗi dòng tenThuocTinh=giá trị, ví dụ engineCc=150 hoặc
               size=M<textarea th:field="*{specs}"></textarea></label
-            ><label
+            ><label id="raw-product-colors"
               >Màu: mỗi dòng Tên|mã ổn định|#hex|URL ảnh|URL thư viện cách nhau
               dấu phẩy|Số lượng tồn kho<textarea
                 th:field="*{colors}"
@@ -83,13 +93,16 @@
                 th:field="*{features}"
               ></textarea></label
             ><label
-              >Thư viện ảnh: mỗi dòng một URL<textarea
+              >Thư viện ảnh: mỗi dòng một URL (không bắt buộc)<textarea
                 th:field="*{gallery}"
-              ></textarea></label
-            ><label
+              ></textarea><small>Mỗi dòng là một đường dẫn ảnh.</small></label
+            ><div class="media-editor" data-image-editor="gallery" data-image-limit="100">
+              <label>Thêm ảnh thư viện từ máy<input type="file" accept="image/png,image/jpeg" multiple data-image-files /></label>
+              <p data-image-status role="status"></p><div class="media-previews" data-image-previews></div>
+            </div><label
               >ID xe tương thích: mỗi dòng một ID<textarea
                 th:field="*{compatibleModels}"
-              ></textarea></label
+              ></textarea><small>Mã sản phẩm xe tương thích, theo định dạng được chỉ dẫn.</small></label
             ><label
               >Nhãn: mỗi dòng một nhãn<textarea
                 th:field="*{tags}"
@@ -106,8 +119,11 @@
           </fieldset>
         </div>
         <button>Lưu sản phẩm</button>
+        <p class="form-note">Sau khi lưu, mở Hàng hóa / Nhập kho để đặt giá riêng từng phiên bản, kích cỡ, thời hạn bảo hành, giá vốn và nhập số khung cho xe máy. Chỉ có thông tin sản phẩm chưa đủ để bàn giao xe.</p>
+        <a class="button secondary" href="/admin/business/inventory">Hàng hóa / Nhập kho</a>
       </form>
     </main>
     <footer th:replace="~{fragments/layout :: footer}"></footer>
+    <script defer th:src="@{/js/admin-product-editor.js}"></script>
   </body>
 </html>
