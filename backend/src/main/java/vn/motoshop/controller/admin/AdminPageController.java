@@ -16,6 +16,7 @@ import vn.motoshop.entity.*;
 import vn.motoshop.service.*;
 import vn.motoshop.service.IndexingService;
 import vn.motoshop.service.TrackingAnalyticsService;
+import vn.motoshop.repository.ProductRepository;
 
 @Controller
 @RequestMapping("/admin")
@@ -26,6 +27,7 @@ public class AdminPageController {
   private final OrderService orderService;
   private final UserAdminService userAdminService;
   private final TrackingAnalyticsService trackingAnalyticsService;
+  private final ProductRepository productRepository;
   private final IndexingService indexingService;
   private final StoreBusinessService storeBusinessService;
 
@@ -139,7 +141,16 @@ public class AdminPageController {
   public String analytics(Model model) {
     Instant to = Instant.now(), from = to.minus(Duration.ofDays(7));
     model.addAttribute("funnel", trackingAnalyticsService.funnel(from, to));
-    model.addAttribute("topProducts", trackingAnalyticsService.topProducts(from, to, 10));
+    List<TrackingAnalyticsService.Count> topProducts = trackingAnalyticsService.topProducts(from, to, 10);
+    Set<Long> productIds = new HashSet<>();
+    for (TrackingAnalyticsService.Count count : topProducts) productIds.add(count.productId());
+    Map<Long, Product> viewedProducts = new HashMap<>();
+    if (!productIds.isEmpty()) {
+      for (Product product : productRepository.findAllById(productIds))
+        viewedProducts.put(product.getId(), product);
+    }
+    model.addAttribute("topProducts", topProducts);
+    model.addAttribute("viewedProducts", viewedProducts);
     model.addAttribute("keywords", trackingAnalyticsService.topKeywords(from, to, 10));
     model.addAttribute("ctr", trackingAnalyticsService.ctr(from, to));
     return "admin/analytics";

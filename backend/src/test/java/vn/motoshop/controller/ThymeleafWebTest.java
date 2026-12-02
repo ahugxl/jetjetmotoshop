@@ -72,6 +72,7 @@ class ThymeleafWebTest {
   @MockitoBean SalesDashboardService dashboard;
   @MockitoBean UserAdminService users;
   @MockitoBean TrackingAnalyticsService analytics;
+  @MockitoBean vn.motoshop.repository.ProductRepository productRepository;
   @MockitoBean IndexingService indexing;
   @MockitoBean JwtService jwt;
   @MockitoBean CustomUserDetailsService userDetails;
@@ -430,6 +431,27 @@ class ThymeleafWebTest {
     }
     String html = mvc.perform(get("/admin").with(user("admin").roles("ADMIN"))).andReturn().getResponse().getContentAsString();
     assertThat(html).contains("href=\"/admin/users\"", "href=\"/admin/analytics\"", "action=\"/admin/reindex\"");
+  }
+
+  @Test
+  void analyticsShowsProductNameAndUsesSlugLink() throws Exception {
+    Product viewedProduct = new Product();
+    viewedProduct.setId(440L);
+    viewedProduct.setName("Xe máy điện mẫu");
+    viewedProduct.setSlug("xe-may-dien-mau");
+    viewedProduct.setStatus(ProductStatus.ACTIVE);
+    when(analytics.topProducts(any(), any(), anyInt()))
+        .thenReturn(List.of(new TrackingAnalyticsService.Count(440L, 5),
+            new TrackingAnalyticsService.Count(999L, 1)));
+    when(productRepository.findAllById(any()))
+        .thenReturn(List.of(viewedProduct));
+
+    String html = mvc.perform(get("/admin/analytics")
+            .with(user("admin").roles("ADMIN")))
+        .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+    assertThat(html).contains("Xe máy điện mẫu", "href=\"/products/xe-may-dien-mau\"",
+        "ID 440", "Sản phẩm không còn trong danh mục", "ID 999");
+    assertThat(html).doesNotContain("/products/440", "/products/999");
   }
 
   @Test

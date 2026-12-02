@@ -30,10 +30,15 @@
       <table>
         <tr th:each="p:${topProducts}">
           <td>
-            <a
-              th:href="@{/products/{id}(id=${p.productId})}"
-              th:text="|Sản phẩm #${p.productId}|"
-            ></a>
+            <th:block th:with="product=${viewedProducts[p.productId]}">
+              <a th:if="${product != null and product.status.name() == 'ACTIVE'}"
+                 th:href="@{/products/{slug}(slug=${product.slug})}"
+                 th:text="${product.name}"></a>
+              <span th:if="${product != null and product.status.name() != 'ACTIVE'}"
+                    th:text="${product.name}"></span>
+              <span th:if="${product == null}">Sản phẩm không còn trong danh mục</span>
+              <small th:text="| (ID ${p.productId})|"></small>
+            </th:block>
           </td>
           <td th:text="${p.views}"></td>
         </tr>
