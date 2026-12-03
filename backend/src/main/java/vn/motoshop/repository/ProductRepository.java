@@ -49,6 +49,12 @@ public interface ProductRepository
   List<Product> findByStatusAndStockQuantityGreaterThan(
       ProductStatus status, int stock, Pageable pageable);
 
+  @EntityGraph(
+      type = EntityGraph.EntityGraphType.LOAD,
+      attributePaths = {"brand", "category"})
+  List<Product> findByProductTypeAndCategory_IdAndStatusAndStockQuantityGreaterThan(
+      ProductType type, Long categoryId, ProductStatus status, int stock);
+
   @Lock(LockModeType.PESSIMISTIC_WRITE)
   @Query("select p from Product p where p.id=:id")
   Optional<Product> lockById(@Param("id") Long id);

@@ -29,14 +29,20 @@
       headers,
       credentials: "same-origin",
     });
-    if (!response.ok)
-      throw new Error(
+    if (!response.ok) {
+      const error = new Error(
         response.status === 429
           ? "Quá nhiều yêu cầu. Vui lòng thử lại sau."
           : response.status === 401
             ? "Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại."
             : "Yêu cầu chưa hoàn tất (" + response.status + ").",
       );
+      error.status = response.status;
+      try {
+        error.detail = (await response.json()).message;
+      } catch {}
+      throw error;
+    }
     return response;
   }
   const read = (key, fallback) => {
@@ -71,21 +77,40 @@
   let consent = read("motoshop.consent", "false") === "true";
   let consentReady = false;
   let queue = [];
-  let busy = false;
-  async function flush() {
-    if (!consent || !consentReady || busy || !queue.length) return;
-    busy = true;
-    const batch = queue.splice(0, 50);
+  try {
+    const pending = JSON.parse(sessionStorage.getItem("motoshop.pendingEvents") || "[]");
+    if (consent && Array.isArray(pending))
+      queue = pending.filter((event) => event.anonymousId === anonymousId).slice(-200);
+  } catch {}
+  function persistQueue() {
     try {
-      await api("/api/track/events", {
-        method: "POST",
-        body: JSON.stringify({ events: batch }),
-      });
-    } catch {
-      if (consent) queue = batch.concat(queue).slice(0, 200);
-    } finally {
-      busy = false;
-    }
+      sessionStorage.setItem("motoshop.pendingEvents", JSON.stringify(queue));
+    } catch {}
+  }
+  let flushing = null;
+  function flush(keepalive = false) {
+    if (flushing) return flushing;
+    if (!consent || !consentReady || !queue.length) return Promise.resolve();
+    flushing = (async () => {
+      try {
+        while (consent && consentReady && queue.length) {
+          const batch = queue.slice(0, 50);
+          await api("/api/track/events", {
+            method: "POST",
+            body: JSON.stringify({ events: batch }),
+            keepalive,
+          });
+          const sent = new Set(batch.map((event) => event.eventId));
+          queue = queue.filter((event) => !sent.has(event.eventId));
+          persistQueue();
+        }
+      } catch {
+        persistQueue();
+      } finally {
+        flushing = null;
+      }
+    })();
+    return flushing;
   }
   function track(eventType, extra = {}) {
     if (!consent) return;
@@ -100,30 +125,47 @@
       ...extra,
     });
     queue = queue.slice(-200);
+    persistQueue();
     if (queue.length >= 10) flush();
   }
   async function setConsent(enabled) {
     consent = enabled;
     consentReady = false;
     save("motoshop.consent", String(enabled));
-    if (!enabled) queue = [];
+    if (!enabled) {
+      queue = [];
+      persistQueue();
+    }
     const status = document.getElementById("consent-status");
     try {
-      await api("/api/track/consent", {
-        method: "POST",
-        body: JSON.stringify({ anonymousId, sessionId, consent: enabled }),
-      });
-      consentReady = enabled;
+      const initialize = () => api("/api/track/consent", {
+          method: "POST",
+          body: JSON.stringify({ anonymousId, sessionId, consent: enabled }),
+        });
+      try {
+        await initialize();
+      } catch (error) {
+        if (error.status !== 403 || !error.detail?.includes("anonymousId")) throw error;
+        anonymousId = crypto.randomUUID();
+        save("motoshop.anonymousId", anonymousId);
+        queue = [];
+        persistQueue();
+        viewSent = false;
+        await initialize();
+      }
       if (enabled && authenticated)
         await api("/api/track/link", {
           method: "POST",
           body: JSON.stringify({ anonymousId }),
         });
+      consentReady = enabled;
       if (status)
         status.textContent = enabled ? "Đã bật theo dõi." : "Đã tắt theo dõi.";
-      flush();
+      if (enabled) document.dispatchEvent(new Event("motoshop:tracking-ready"));
+      await flush();
     } catch (error) {
       if (status) status.textContent = error.message;
+      document.getElementById("consent")?.classList.remove("hidden");
     }
   }
   document
@@ -132,25 +174,18 @@
   document
     .getElementById("consent-no")
     ?.addEventListener("click", () => setConsent(false));
-  if (consent) setConsent(true);
-  setInterval(flush, 10000);
-  // Trang Thymeleaf đăng nhập có CSRF: flush bằng fetch keepalive. Guest dùng sendBeacon.
+  const consentInitialization = consent ? setConsent(true) : Promise.resolve();
+  setInterval(flush, 2000);
   function leave() {
     if (!consent || !consentReady || !queue.length) return;
     const body = JSON.stringify({ events: queue.slice(0, 50) });
     if (!authenticated && navigator.sendBeacon) {
-      if (
-        navigator.sendBeacon(
-          "/api/track/events",
-          new Blob([body], { type: "application/json" }),
-        )
-      )
-        queue.splice(0, 50);
-    } else {
-      api("/api/track/events", { method: "POST", body, keepalive: true }).catch(
-        () => {},
+      navigator.sendBeacon(
+        "/api/track/events",
+        new Blob([body], { type: "application/json" }),
       );
-      queue.splice(0, 50);
+    } else {
+      flush(true);
     }
   }
   const product = document.getElementById("product");
@@ -166,6 +201,14 @@
       });
     }
   };
+  document.addEventListener("motoshop:tracking-ready", () => {
+    view();
+    flush();
+  });
+  consentInitialization.then(() => {
+    view();
+    return flush();
+  });
   document.addEventListener("visibilitychange", () => {
     if (document.hidden) {
       view();
@@ -273,10 +316,13 @@
       const params = new URLSearchParams({ context, limit: "4" });
       if (section.dataset.productId)
         params.set("productId", section.dataset.productId);
-      if (consent) params.set("anonymousId", anonymousId);
       const status = section.querySelector(".reco-status");
       status.textContent = "Đang tải gợi ý…";
       try {
+        await consentInitialization;
+        if (consentReady) params.set("anonymousId", anonymousId);
+        view();
+        await flush();
         const rows = await (await api("/api/recommendations?" + params)).json();
         status.textContent = rows.length ? "" : "Chưa có gợi ý phù hợp.";
         const observer = new IntersectionObserver(

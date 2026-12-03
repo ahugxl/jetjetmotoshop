@@ -110,6 +110,7 @@ public class ProfileBuilder {
     synchronized (lock) {
       TrackingState state = mongo.findById(userId.toString(), TrackingState.class);
       if (state == null || !state.isConsent()) return Optional.empty();
+      if (state.isDirty()) build(userId);
       UserProfile p = mongo.findById(userId.toString(), UserProfile.class);
       if (p == null || p.getComputedAt().isBefore(Instant.now().minus(Duration.ofDays(180))))
         return Optional.empty();

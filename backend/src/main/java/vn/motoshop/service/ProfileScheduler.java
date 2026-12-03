@@ -20,8 +20,8 @@ public class ProfileScheduler {
   }
 
   @Scheduled(
-      fixedDelayString = "${app.tracking.profile-interval:PT5M}",
-      initialDelayString = "${app.tracking.profile-interval:PT5M}")
+      fixedDelayString = "${app.tracking.profile-interval:PT2S}",
+      initialDelayString = "${app.tracking.profile-interval:PT2S}")
   public void refresh() {
     try {
       builder.buildDirty();

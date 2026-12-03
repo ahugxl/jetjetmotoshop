@@ -18,6 +18,7 @@ import vn.motoshop.config.VectorProperties;
 import vn.motoshop.document.Cart;
 import vn.motoshop.document.ProductDetails;
 import vn.motoshop.document.UserProfile;
+import vn.motoshop.document.UserEvent;
 import vn.motoshop.dto.ProductDto;
 import vn.motoshop.entity.ProductStatus;
 import vn.motoshop.entity.ProductType;
@@ -90,14 +91,16 @@ public class RecommendationService {
               .filter(p -> p.getStatus() == ProductStatus.ACTIVE)
               .orElseThrow(vn.motoshop.exception.ApiException::notFound);
     }
+    Product focus = viewed;
+    if (focus == null && profile != null) focus = recentInterest(uid, anonymousId);
     Map<Long, Long> popularity = popularity();
     Map<Long, Double> vectorScores = new LinkedHashMap<>();
     Set<Long> compatible = new HashSet<>();
     String query = profile == null ? "" : profileQuery(profile);
-    if (viewed != null) {
-      query = indexer.text(viewed, details.findByProductId(viewed.getId()).orElse(null));
-      if (viewed.getProductType() == ProductType.MOTORBIKE)
-        compatible.addAll(compatible(viewed.getId()));
+    if (focus != null) {
+      query = indexer.text(focus, details.findByProductId(focus.getId()).orElse(null));
+      if (focus.getProductType() == ProductType.MOTORBIKE)
+        compatible.addAll(compatible(focus.getId()));
     }
     if (context.equals("cart") && uid != null) {
       Authentication auth =
@@ -107,7 +110,7 @@ public class RecommendationService {
           && auth.getAuthorities().stream()
               .anyMatch(a -> a.getAuthority().equals("ROLE_CUSTOMER"))) {
         List<Long> ids = carts.snapshot(uid).items().stream().map(Cart.Line::productId).toList();
-        query =
+        if (focus == null) query =
             products.findAllById(ids).stream()
                 .map(p -> indexer.text(p, details.findByProductId(p.getId()).orElse(null)))
                 .collect(java.util.stream.Collectors.joining(". "));
@@ -121,7 +124,10 @@ public class RecommendationService {
         FilterExpressionBuilder b = new FilterExpressionBuilder();
         FilterExpressionBuilder.Op filter =
             b.and(b.eq("type", "PRODUCT"), b.eq("status", "ACTIVE"));
-        if (profile != null && viewed == null && !context.equals("cart")) {
+        if (focus != null) {
+          filter = b.and(filter, b.eq("productType", focus.getProductType().name()));
+          filter = b.and(filter, b.eq("categoryId", focus.getCategory().getId()));
+        } else if (profile != null && !context.equals("cart")) {
           String brand = top(profile.getBrandScores());
           if (brand != null) filter = b.and(filter, b.eq("brandId", Long.parseLong(brand)));
           String preferredType = top(profile.getTypeScores());
@@ -143,6 +149,14 @@ public class RecommendationService {
             .warn("Gợi ý vector tạm lỗi; dùng trending/new");
       }
     LinkedHashSet<Long> ids = new LinkedHashSet<Long>(vectorScores.keySet());
+    Set<Long> relatedIds = new HashSet<>();
+    if (focus != null) {
+      for (Product related : products.findByProductTypeAndCategory_IdAndStatusAndStockQuantityGreaterThan(
+          focus.getProductType(), focus.getCategory().getId(), ProductStatus.ACTIVE, 0)) {
+        ids.add(related.getId());
+        relatedIds.add(related.getId());
+      }
+    }
     ids.addAll(compatible);
     ids.addAll(popularity.keySet());
     List<Product> newest =
@@ -156,28 +170,27 @@ public class RecommendationService {
     double max = popularity.values().stream().mapToDouble(Long::doubleValue).max().orElse(1);
     Map<Long, ProductDetails> extra = new HashMap<>();
     details.findByProductIdIn(ids).forEach(d -> extra.put(d.getProductId(), d));
-    List<RecommendationRanker.Candidate> candidates =
-        core.stream()
-            .map(
-                p ->
-                    new RecommendationRanker.Candidate(
-                        p,
-                        vectorScores.getOrDefault(p.getId(), 0.0),
-                        popularity.getOrDefault(p.getId(), 0L) / Math.max(1, max),
-                        compatible.contains(p.getId()),
-                        compatible.contains(p.getId())
-                            ? "Phụ kiện tương thích với xe bạn đang xem"
-                            : vectorScores.containsKey(p.getId()) && profile != null
-                                ? "Phù hợp với hãng, danh mục và khoảng giá bạn quan tâm"
-                                : vectorScores.containsKey(p.getId())
-                                    ? "Tương tự sản phẩm bạn đang xem"
-                                    : popularity.containsKey(p.getId())
-                                        ? "Được quan tâm trong 7 ngày qua"
-                                        : "Sản phẩm mới tại MotoShop"))
-            .toList();
+    List<RecommendationRanker.Candidate> candidates = new ArrayList<>();
+    for (Product product : core) {
+      String reason;
+      if (focus != null && relatedIds.contains(product.getId()))
+        reason = "Cùng nhóm " + focus.getCategory().getName() + ", gần dòng xe và mức giá của " + focus.getName();
+      else if (compatible.contains(product.getId()))
+        reason = "Phụ kiện tương thích với xe bạn đang xem";
+      else if (vectorScores.containsKey(product.getId()))
+        reason = focus != null ? "Tương tự sản phẩm bạn vừa quan tâm"
+            : profile != null ? "Phù hợp với hãng, danh mục và khoảng giá bạn quan tâm"
+            : "Tương tự sản phẩm bạn đang xem";
+      else reason = popularity.containsKey(product.getId())
+          ? "Được quan tâm trong 7 ngày qua" : "Sản phẩm mới tại MotoShop";
+      candidates.add(new RecommendationRanker.Candidate(product,
+          vectorScores.getOrDefault(product.getId(), 0.0),
+          popularity.getOrDefault(product.getId(), 0L) / Math.max(1, max),
+          compatible.contains(product.getId()), reason));
+    }
     Set<Long> purchased = uid == null ? Set.of() : new HashSet<>(orders.purchasedMotorbikes(uid));
     return ranker
-        .rank(candidates, profile, purchased, viewed == null ? null : viewed.getId(), limit)
+        .rank(candidates, profile, purchased, viewed == null ? null : viewed.getId(), limit, focus)
         .stream()
         .map(
             r ->
@@ -187,6 +200,21 @@ public class RecommendationService {
                     r.candidate().reason(),
                     r.score()))
         .toList();
+  }
+
+  private Product recentInterest(Long userId, UUID anonymousId) {
+    Criteria owner = userId != null ? Criteria.where("userId").is(userId)
+        : Criteria.where("anonymousId").is(anonymousId.toString()).and("userId").is(null);
+    Query query = Query.query(owner.and("eventType").in(
+        EventType.PRODUCT_VIEW, EventType.ADD_TO_CART, EventType.GUEST_ADD_TO_CART,
+        EventType.RECO_CLICK, EventType.WISHLIST)
+        .and("productId").ne(null).and("ts").gte(Instant.now().minus(Duration.ofHours(6))))
+        .with(Sort.by("ts").descending()).limit(10);
+    for (UserEvent event : mongo.find(query, UserEvent.class)) {
+      Product product = products.findById(event.getProductId()).orElse(null);
+      if (product != null && product.getStatus() == ProductStatus.ACTIVE) return product;
+    }
+    return null;
   }
 
   private String top(Map<String, Double> scores) {
